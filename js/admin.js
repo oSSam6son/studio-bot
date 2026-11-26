@@ -10,21 +10,43 @@ function getAdminPassword() {
   return localStorage.getItem("adminPassword") || "";
 }
 
+// ⭐ пароль теперь в заголовке
 async function adminPost(path, payload) {
   const response = await fetch(`${WORKER_URL}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "text/plain" },
-    body: JSON.stringify({
-      ...payload,
-      password: getAdminPassword(),
-    }),
+    headers: {
+      "Content-Type": "text/plain",
+      "X-Admin-Password": getAdminPassword(),
+    },
+    body: JSON.stringify(payload || {}),
   });
   return response;
 }
 
 async function adminGet(path) {
-  const url = `${WORKER_URL}${path}?password=${encodeURIComponent(getAdminPassword())}`;
-  return fetch(url);
+  return fetch(`${WORKER_URL}${path}`, {
+    headers: { "X-Admin-Password": getAdminPassword() },
+  });
+}
+
+// ⭐ helper для 401
+function handleAuthError(response) {
+  if (response.status === 401) {
+    localStorage.removeItem("adminAuth");
+    localStorage.removeItem("adminPassword");
+    window.location.href = "admin.html";
+    return true;
+  }
+  return false;
+}
+
+// ⭐ безопасный парсер JSON
+async function safeJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    return { ok: false, error: "bad_response" };
+  }
 }
 
 async function checkPassword() {
@@ -34,9 +56,11 @@ async function checkPassword() {
   if (!password) return;
 
   try {
-    const response = await fetch(
-      `${WORKER_URL}/api/admin/check?password=${encodeURIComponent(password)}`
-    );
+    // ⭐ пароль в заголовке, не в URL
+    const response = await fetch(`${WORKER_URL}/api/admin/check`, {
+      method: "POST",
+      headers: { "X-Admin-Password": password },
+    });
 
     if (response.ok) {
       localStorage.setItem("adminPassword", password);
@@ -96,7 +120,7 @@ async function loadDates() {
 
   try {
     const response = await fetch(`${WORKER_URL}/api/booked-dates`);
-    const data = await response.json();
+    const data = await safeJson(response);
     const bookings = data.bookings || {};
     const dates = Object.keys(bookings);
 
@@ -183,14 +207,9 @@ async function toggleHour(date, hour, isBusy) {
       hours: [hour],
     });
 
-    if (response.status === 401) {
-      localStorage.removeItem("adminAuth");
-      localStorage.removeItem("adminPassword");
-      window.location.href = "admin.html";
-      return;
-    }
+    if (handleAuthError(response)) return;
 
-    const data = await response.json();
+    const data = await safeJson(response);
 
     if (data.ok) {
       loadDates();
@@ -215,14 +234,9 @@ async function closeDay() {
   try {
     const response = await adminPost("/api/admin/close-day", { date });
 
-    if (response.status === 401) {
-      localStorage.removeItem("adminAuth");
-      localStorage.removeItem("adminPassword");
-      window.location.href = "admin.html";
-      return;
-    }
+    if (handleAuthError(response)) return;
 
-    const data = await response.json();
+    const data = await safeJson(response);
 
     if (data.ok) {
       input.value = "";
@@ -242,14 +256,9 @@ async function removeDate(date) {
   try {
     const response = await adminPost("/api/admin/remove-date", { date });
 
-    if (response.status === 401) {
-      localStorage.removeItem("adminAuth");
-      localStorage.removeItem("adminPassword");
-      window.location.href = "admin.html";
-      return;
-    }
+    if (handleAuthError(response)) return;
 
-    const data = await response.json();
+    const data = await safeJson(response);
 
     if (data.ok) {
       loadDates();

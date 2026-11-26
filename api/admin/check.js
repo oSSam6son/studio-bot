@@ -1,10 +1,9 @@
+// api/admin/check.js
 import { proxyToWorker } from "../_proxy.js";
 
 export default async function handler(req, res) {
-    const password = req.query.password || "";
-    return proxyToWorker(
-        req,
-        res,
-        `/api/admin/check?password=${encodeURIComponent(password)}`
-    );
+    if (req.method !== "GET" && req.method !== "POST") {
+        return res.status(405).json({ error: "method_not_allowed" });
+    }
+    return proxyToWorker(req, res, "/api/admin/check");
 }
