@@ -27,13 +27,6 @@ const services = [
     price: 15000,
     icon: "fa-music",
   },
-  {
-    id: "rehearsal",
-    name: "Аренда студии",
-    description: "Аренда студии для самостоятельной записи",
-    price: 1500,
-    icon: "fa-desktop",
-  },
 ];
 
 function loadServices() {

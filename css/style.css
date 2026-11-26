@@ -4048,3 +4048,637 @@ body:has(.vpn-banner.visible) {
 .admin-history-showall:active {
   transform: translateY(0);
 }
+
+/* ===== ВИДЖЕТ ЧАСОВ ===== */
+.hours-widget {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top, 12px));
+  right: 12px;
+  z-index: 9000;
+  pointer-events: auto;
+}
+
+.hours-widget-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow:
+    0 6px 20px rgba(139, 92, 246, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+}
+
+.hours-widget-pill i.fa-clock {
+  font-size: 13px;
+  opacity: 0.95;
+}
+
+.hours-widget-label {
+  opacity: 0.85;
+  font-weight: 600;
+}
+
+.hours-widget-plus {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.15s;
+}
+
+.hours-widget-plus:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.hours-widget-plus:active {
+  transform: scale(0.92);
+}
+
+/* ===== МОДАЛКА ПОКУПКИ ===== */
+.hours-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 10000;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+}
+
+.hours-modal-overlay.active {
+  display: flex;
+}
+
+.hours-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  background: linear-gradient(
+    180deg,
+    rgba(30, 27, 46, 0.98) 0%,
+    rgba(20, 18, 32, 0.98) 100%
+  );
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 22px;
+  padding: 24px 20px 20px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  animation: hoursModalIn 0.28s ease;
+}
+
+@keyframes hoursModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hours-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.hours-modal-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.hours-modal-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.hours-modal-icon-wrap {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.35);
+}
+
+.hours-modal-header h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.hours-modal-header p {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.hours-packages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.hours-package {
+  position: relative;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.hours-package.hit {
+  border-color: rgba(236, 72, 153, 0.55);
+  background: linear-gradient(
+    180deg,
+    rgba(236, 72, 153, 0.12) 0%,
+    rgba(139, 92, 246, 0.06) 100%
+  );
+}
+
+.hours-package.best {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: linear-gradient(
+    180deg,
+    rgba(34, 197, 94, 0.14) 0%,
+    rgba(139, 92, 246, 0.06) 100%
+  );
+}
+
+.hours-package-badge {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.45);
+}
+
+.hours-package.best .hours-package-badge {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.45);
+}
+
+.hours-package-top {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hours-package-hours {
+  font-size: 26px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+
+.hours-package-hours span {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.7;
+  margin-left: 2px;
+}
+
+.hours-package-perhour {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.hours-package-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hours-package-old {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  text-decoration: line-through;
+}
+
+.hours-package-new {
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.hours-package-save {
+  font-size: 11px;
+  color: #22c55e;
+  font-weight: 600;
+}
+
+.hours-package-btn {
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    transform 0.1s;
+}
+
+.hours-package-btn:hover {
+  opacity: 0.92;
+}
+
+.hours-package-btn:active {
+  transform: scale(0.97);
+}
+
+.hours-package-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Тост */
+.hours-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(30, 27, 46, 0.98);
+  color: #fff;
+  padding: 14px 20px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid rgba(139, 92, 246, 0.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  z-index: 11000;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+  max-width: calc(100vw - 40px);
+  text-align: center;
+}
+
+.hours-toast.active {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 380px) {
+  .hours-packages {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Админ: начисление часов */
+.admin-card-hint {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+  margin: -4px 0 12px;
+}
+
+.admin-hours-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-hours-form input {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+}
+
+.admin-hours-form input:focus {
+  border-color: rgba(139, 92, 246, 0.6);
+}
+
+.admin-hours-form button {
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Админ: заявки на покупку */
+.admin-purchases-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-purchase-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+.admin-purchase-title {
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.admin-purchase-user {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 2px;
+}
+
+.admin-purchase-user code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.admin-purchase-date {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.admin-purchase-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.admin-purchase-grant,
+.admin-purchase-deny {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-purchase-grant {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: #fff;
+}
+
+.admin-purchase-deny {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+/* Кнопка аренды в hero */
+.btn-rental {
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+}
+
+/* Rental form */
+.rental-balance-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.15) 0%,
+    rgba(236, 72, 153, 0.1) 100%
+  );
+  border: 1px solid rgba(139, 92, 246, 0.4);
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+
+.rental-balance-card > i.fa-clock {
+  font-size: 24px;
+  color: #8b5cf6;
+}
+
+.rental-balance-label {
+  display: block;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.rental-balance-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.rental-buy-btn {
+  margin-left: auto;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rental-empty {
+  text-align: center;
+  padding: 40px 20px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 20px;
+}
+
+.rental-empty > i {
+  font-size: 48px;
+  color: rgba(139, 92, 246, 0.5);
+  margin-bottom: 16px;
+}
+
+.rental-empty h3 {
+  color: #fff;
+  margin: 0 0 8px;
+}
+
+.rental-empty p {
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rental-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.rental-form input[type="date"] {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-size: 15px;
+  color-scheme: dark;
+}
+
+.rental-form select {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-size: 15px;
+}
+
+.rental-form select option {
+  background: #1a1a2e;
+  color: #fff;
+}
+
+.rental-hours-hint,
+.rental-time-hint {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  margin: 6px 0 0;
+}
+
+.rental-time-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rental-time-grid .time-slot {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.rental-time-grid .time-slot.free:hover {
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+.rental-time-grid .time-slot.selected {
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  border-color: transparent;
+}
+
+.rental-time-grid .time-slot.busy {
+  opacity: 0.3;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.rental-time-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 13px;
+  padding: 20px;
+}
+
+.rental-summary {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.rental-summary-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.rental-summary-row.total {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 6px;
+  padding-top: 12px;
+  font-size: 16px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.rental-summary-row .deduct {
+  color: #ef4444;
+}
+
+.rental-summary-row.total strong {
+  color: #22c55e;
+}
