@@ -63,7 +63,6 @@
         </div>
 
         <div class="rental-form" id="rentalForm" style="display: none">
-          <!-- КАЛЕНДАРЬ (как в бронировании) -->
           <div class="form-group" id="dateField">
             <label>Дата</label>
             <div class="date-input-wrapper">
@@ -80,15 +79,31 @@
             </div>
           </div>
 
-          <!-- ВРЕМЯ И ЧАСЫ (как в бронировании) -->
-          <div class="form-group" id="timeField">
-            <label>Время и длительность</label>
-            <div class="custom-time-picker" onclick="openTimePicker()">
-              <span id="timeDisplay">Выберите время...</span>
-              <i class="fas fa-clock"></i>
-            </div>
-            <input type="hidden" id="timeSelect" value="" />
-            <input type="hidden" id="hoursSelect" value="1" />
+          <!-- ⭐ ОТДЕЛЬНЫЙ ВЫБОР ЧАСОВ -->
+          <div class="form-group">
+            <label>Сколько часов</label>
+            <select id="rentalHours" class="custom-select">
+              <option value="1">1 час</option>
+              <option value="2">2 часа</option>
+              <option value="3">3 часа</option>
+              <option value="4">4 часа</option>
+              <option value="5">5 часов</option>
+              <option value="6">6 часов</option>
+              <option value="8">8 часов</option>
+              <option value="10">10 часов</option>
+              <option value="12">12 часов</option>
+              <option value="24">Сутки</option>
+            </select>
+            <p class="rental-hours-hint" id="rentalHoursHint"></p>
+          </div>
+
+          <!-- ⭐ ОТДЕЛЬНАЯ СЕТКА ВРЕМЕНИ -->
+          <div class="form-group">
+            <label>Время начала</label>
+            <div class="time-picker-grid" id="rentalTimeGrid"></div>
+            <p class="rental-time-hint">
+              Выберите время, на которое свободны все выбранные часы
+            </p>
           </div>
 
           <div class="form-group" id="nameField">
@@ -128,7 +143,7 @@
             <i class="fas fa-check"></i> Забронировать
           </button>
 
-          <!-- Модалка календаря -->
+          <!-- Модалка календаря (остается) -->
           <div class="calendar-modal" id="calendarModal">
             <div class="calendar-modal-content">
               <div class="calendar-header">
@@ -179,54 +194,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Модалка времени и часов -->
-    <div
-      class="time-picker-overlay"
-      id="timePickerOverlay"
-      onclick="closeTimePicker(event)"
-    >
-      <div class="time-picker-modal">
-        <div class="time-picker-header">
-          <h3>Выберите время</h3>
-          <button
-            class="time-picker-close"
-            onclick="closeTimePicker(event, true)"
-          >
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-        <div class="time-picker-date-info">
-          <i class="fas fa-calendar-day"></i>
-          <span>Дата: <strong id="timePickerDate">—</strong></span>
-        </div>
-        <div class="time-picker-duration" id="durationWrapper">
-          <span class="time-picker-duration-label">
-            <i class="fas fa-hourglass-half"></i> Сколько часов:
-          </span>
-          <div class="time-picker-duration-options" id="durationOptions"></div>
-        </div>
-        <div class="time-picker-legend">
-          <div class="time-legend-item">
-            <div class="time-legend-dot free"></div>
-            <span>Свободно</span>
-          </div>
-          <div class="time-legend-item">
-            <div class="time-legend-dot busy"></div>
-            <span>Занято</span>
-          </div>
-        </div>
-        <div class="time-picker-grid" id="timePickerGrid"></div>
-        <button
-          class="time-picker-done"
-          id="timePickerDone"
-          onclick="confirmTimePicker()"
-          disabled
-        >
-          <i class="fas fa-check"></i> Готово
-        </button>
-      </div>
-    </div>
 
     <div class="success-overlay" id="successOverlay">
       <div class="success-modal">

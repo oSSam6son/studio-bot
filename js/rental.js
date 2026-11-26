@@ -1,11 +1,11 @@
 // ===== АРЕНДА СТУДИИ (за часы) =====
-console.log("rental.js: скрипт загружен");
-
 let rentalBalance = 0;
 let rentalBookedSlots = {};
 let rentalSelectedDate = "";
 let rentalSelectedTime = "";
 let rentalSelectedHours = 1;
+let currentDate = new Date();
+let selectedDate = null;
 
 function getUserId() {
   try {
@@ -14,7 +14,6 @@ function getUserId() {
     return null;
   }
 }
-
 function getInitData() {
   try {
     return window.Telegram?.WebApp?.initData || "";
@@ -22,7 +21,6 @@ function getInitData() {
     return "";
   }
 }
-
 function getUsername() {
   try {
     const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
@@ -35,7 +33,6 @@ function getUsername() {
     return null;
   }
 }
-
 function haptic(type = "light") {
   try {
     const hf = window.Telegram?.WebApp?.HapticFeedback;
@@ -81,6 +78,7 @@ async function loadBookedSlots() {
     }
   }
   renderCalendar();
+  renderTimeGrid();
 }
 
 // ===== UI =====
@@ -117,8 +115,36 @@ function renderBalanceUI() {
   } else {
     card.style.display = "flex";
     form.style.display = "block";
+    updateHoursOptions();
     updateSummary();
+    renderTimeGrid();
   }
+}
+
+function updateHoursOptions() {
+  const select = document.getElementById("rentalHours");
+  const hint = document.getElementById("rentalHoursHint");
+  if (!select) return;
+
+  const maxHours = Math.min(24, rentalBalance);
+  let available = [1, 2, 3, 4, 5, 6, 8, 10, 12, 24].filter(
+    (h) => h <= maxHours,
+  );
+  if (available.length === 0) available = [maxHours];
+
+  select.innerHTML = available
+    .map(
+      (h) =>
+        `<option value="${h}">${h === 24 ? "Сутки" : `${h} ${h === 1 ? "час" : h < 5 ? "часа" : "часов"}`}</option>`,
+    )
+    .join("");
+
+  if (!available.includes(rentalSelectedHours)) {
+    rentalSelectedHours = available[available.length - 1];
+  }
+  select.value = String(rentalSelectedHours);
+
+  if (hint) hint.textContent = `Максимум ${maxHours} ч по балансу`;
 }
 
 function updateSummary() {
@@ -131,17 +157,81 @@ function updateSummary() {
     afterEl.textContent = `${Math.max(0, rentalBalance - rentalSelectedHours)} ч`;
 }
 
-// ===== УТИЛИТЫ ДАТ =====
+// ===== СЕТКА ВРЕМЕНИ =====
 function formatDate(date) {
   const d = date.getDate().toString().padStart(2, "0");
   const m = (date.getMonth() + 1).toString().padStart(2, "0");
   return `${d}.${m}.${date.getFullYear()}`;
 }
 
-// ===== КАЛЕНДАРЬ =====
-let currentDate = new Date();
-let selectedDate = null;
+function calculateOccupied(startDateRu, startHour, hoursCount) {
+  const [day, month, year] = startDateRu.split(".").map(Number);
+  const result = {};
+  for (let i = 0; i < hoursCount; i++) {
+    const totalHour = startHour + i;
+    const dayOffset = Math.floor(totalHour / 24);
+    const hourInDay = totalHour % 24;
 
+    const d = new Date(year, month - 1, day);
+    d.setDate(d.getDate() + dayOffset);
+    const dateStr = formatDate(d);
+    const hourStr = `${String(hourInDay).padStart(2, "0")}:00`;
+
+    if (!result[dateStr]) result[dateStr] = [];
+    result[dateStr].push(hourStr);
+  }
+  return result;
+}
+
+function checkAvailability(dateRu, startHour, hoursCount) {
+  const slots = calculateOccupied(dateRu, startHour, hoursCount);
+  for (const d in slots) {
+    const busy = rentalBookedSlots[d] || [];
+    for (const h of slots[d]) {
+      if (busy.includes(h)) return false;
+    }
+  }
+  return true;
+}
+
+function renderTimeGrid() {
+  const grid = document.getElementById("rentalTimeGrid");
+  if (!grid) return;
+
+  grid.innerHTML = "";
+
+  if (!rentalSelectedDate) {
+    grid.innerHTML = '<p class="rental-time-empty">Сначала выберите дату</p>';
+    return;
+  }
+
+  for (let hour = 0; hour < 24; hour++) {
+    const time = `${String(hour).padStart(2, "0")}:00`;
+    const free = checkAvailability(
+      rentalSelectedDate,
+      hour,
+      rentalSelectedHours,
+    );
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "time-slot " + (free ? "free" : "busy");
+    if (time === rentalSelectedTime && free) btn.classList.add("selected");
+    btn.textContent = time;
+    btn.disabled = !free;
+
+    if (free) {
+      btn.addEventListener("click", () => {
+        rentalSelectedTime = time;
+        renderTimeGrid();
+        haptic();
+      });
+    }
+    grid.appendChild(btn);
+  }
+}
+
+// ===== КАЛЕНДАРЬ =====
 function renderCalendar() {
   const calendarDays = document.getElementById("calendarDays");
   const calendarMonthYear = document.getElementById("calendarMonthYear");
@@ -218,15 +308,15 @@ function selectDate(date) {
   rentalSelectedDate = formatDate(date);
   document.getElementById("rentalDate").value = rentalSelectedDate;
 
-  const dateField = document.getElementById("dateField");
-  if (dateField) dateField.classList.remove("error");
+  document.getElementById("dateField")?.classList.remove("error");
   document
     .getElementById("rentalDate")
     .closest(".form-group")
     ?.classList.remove("error");
 
-  resetSelectedTime();
+  rentalSelectedTime = "";
   renderCalendar();
+  renderTimeGrid();
 
   const modal = document.getElementById("calendarModal");
   if (modal && modal.classList.contains("active") && window.innerWidth <= 768) {
@@ -262,206 +352,6 @@ function toggleCalendar(event) {
     modal.classList.toggle("active");
     if (modal.classList.contains("active")) renderCalendar();
   }
-}
-
-// ===== ТАЙМ-ПИКЕР =====
-function calculateOccupied(startDateRu, startHour, hoursCount) {
-  const [day, month, year] = startDateRu.split(".").map(Number);
-  const result = {};
-  for (let i = 0; i < hoursCount; i++) {
-    const totalHour = startHour + i;
-    const dayOffset = Math.floor(totalHour / 24);
-    const hourInDay = totalHour % 24;
-
-    const d = new Date(year, month - 1, day);
-    d.setDate(d.getDate() + dayOffset);
-    const dateStr = formatDate(d);
-    const hourStr = `${String(hourInDay).padStart(2, "0")}:00`;
-
-    if (!result[dateStr]) result[dateStr] = [];
-    result[dateStr].push(hourStr);
-  }
-  return result;
-}
-
-function checkAvailability(dateRu, startHour, hoursCount) {
-  const slots = calculateOccupied(dateRu, startHour, hoursCount);
-  for (const d in slots) {
-    const busy = rentalBookedSlots[d] || [];
-    for (const h of slots[d]) {
-      if (busy.includes(h)) return false;
-    }
-  }
-  return true;
-}
-
-function openTimePicker() {
-  const dateStr = document.getElementById("rentalDate").value;
-  if (!dateStr || dateStr.length !== 10) {
-    const dateField = document.getElementById("dateField");
-    if (dateField) {
-      dateField.classList.add("error");
-      dateField.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    haptic("error");
-    return;
-  }
-
-  renderDurationOptions();
-  renderTimePicker(dateStr);
-  document.getElementById("timePickerDone").disabled = !rentalSelectedTime;
-
-  const overlay = document.getElementById("timePickerOverlay");
-  if (!overlay) return;
-  overlay.classList.add("active");
-  document.body.style.overflow = "hidden";
-  haptic("light");
-}
-
-function closeTimePicker(event, force = false) {
-  if (!force && event && event.target !== event.currentTarget) return;
-  const overlay = document.getElementById("timePickerOverlay");
-  if (!overlay) return;
-  overlay.classList.remove("active");
-  document.body.style.overflow = "";
-}
-
-function updateTimePickerHeader(hours) {
-  const titleEl = document.querySelector(".time-picker-header h3");
-  if (!titleEl) return;
-  if (rentalSelectedTime) {
-    const startHour = parseInt(rentalSelectedTime.split(":")[0]);
-    const endHour = (startHour + hours) % 24;
-    const startStr = `${startHour.toString().padStart(2, "0")}:00`;
-    const endStr = `${endHour.toString().padStart(2, "0")}:00`;
-    titleEl.innerHTML = `Выберите время <span class="time-picker-hours-badge">${startStr} — ${endStr}</span>`;
-  } else {
-    titleEl.innerHTML = `Выберите время <span class="time-picker-hours-badge">${hours} ч</span>`;
-  }
-}
-
-function renderDurationOptions() {
-  const container = document.getElementById("durationOptions");
-  const wrapper = document.getElementById("durationWrapper");
-  if (!container || !wrapper) return;
-
-  wrapper.style.display = "flex";
-  const maxHours = Math.min(24, rentalBalance);
-  let durations = [1, 2, 3, 4, 5, 6, 8, 10, 12, 24].filter(
-    (h) => h <= maxHours,
-  );
-  if (durations.length === 0) durations = [1];
-
-  const current = parseInt(document.getElementById("hoursSelect").value) || 1;
-  container.innerHTML = "";
-
-  durations.forEach((h) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "duration-btn" + (h === current ? " active" : "");
-    btn.textContent = `${h} ч`;
-    btn.onclick = () => selectDuration(h);
-    container.appendChild(btn);
-  });
-}
-
-function selectDuration(hours) {
-  document.getElementById("hoursSelect").value = hours;
-  rentalSelectedHours = hours;
-
-  document
-    .querySelectorAll(".duration-btn")
-    .forEach((btn) => btn.classList.remove("active"));
-  const activeBtn = Array.from(document.querySelectorAll(".duration-btn")).find(
-    (b) => b.textContent === `${hours} ч`,
-  );
-  if (activeBtn) activeBtn.classList.add("active");
-
-  resetSelectedTime();
-  updateSummary();
-
-  const dateStr = document.getElementById("rentalDate").value;
-  if (dateStr && dateStr.length === 10) renderTimePicker(dateStr);
-  else updateTimePickerHeader(hours);
-
-  haptic("light");
-}
-
-function renderTimePicker(dateStr) {
-  const grid = document.getElementById("timePickerGrid");
-  if (!grid) return;
-
-  const requestedHours =
-    parseInt(document.getElementById("hoursSelect").value) || 1;
-  const dateInfo = document.getElementById("timePickerDate");
-  if (dateInfo) dateInfo.textContent = dateStr;
-
-  updateTimePickerHeader(requestedHours);
-  grid.innerHTML = "";
-
-  for (let hour = 0; hour < 24; hour++) {
-    const time = `${hour.toString().padStart(2, "0")}:00`;
-    const canBook = checkAvailability(dateStr, hour, requestedHours);
-
-    const slot = document.createElement("div");
-    slot.className = "time-slot " + (canBook ? "free" : "busy");
-    slot.textContent = time;
-
-    if (canBook) {
-      if (time === rentalSelectedTime) slot.classList.add("selected");
-      slot.onclick = () => selectTime(time);
-    }
-    grid.appendChild(slot);
-  }
-}
-
-function selectTime(time) {
-  rentalSelectedTime = time;
-  const requestedHours =
-    parseInt(document.getElementById("hoursSelect").value) || 1;
-  const startHour = parseInt(time.split(":")[0]);
-  const endHour = (startHour + requestedHours) % 24;
-  const rangeText = `${startHour.toString().padStart(2, "0")}:00 — ${endHour.toString().padStart(2, "0")}:00`;
-
-  const timeDisplay = document.getElementById("timeDisplay");
-  if (timeDisplay) {
-    timeDisplay.textContent = rangeText;
-    timeDisplay.classList.add("has-value");
-  }
-  document.getElementById("timeSelect").value = time;
-  document.getElementById("timeField")?.classList.remove("error");
-
-  updateTimePickerHeader(requestedHours);
-  document.querySelectorAll(".time-slot").forEach((slot) => {
-    slot.classList.remove("selected");
-    if (slot.textContent === time && slot.classList.contains("free"))
-      slot.classList.add("selected");
-  });
-
-  document.getElementById("timePickerDone").disabled = false;
-  updateSummary();
-  haptic("light");
-}
-
-function resetSelectedTime() {
-  rentalSelectedTime = "";
-  const timeDisplay = document.getElementById("timeDisplay");
-  if (timeDisplay) {
-    timeDisplay.textContent = "Выберите время...";
-    timeDisplay.classList.remove("has-value");
-  }
-  document.getElementById("timeSelect").value = "";
-
-  const requestedHours =
-    parseInt(document.getElementById("hoursSelect").value) || 1;
-  updateTimePickerHeader(requestedHours);
-  updateSummary();
-}
-
-function confirmTimePicker() {
-  if (!rentalSelectedTime) return;
-  closeTimePicker(null, true);
-  haptic("success");
 }
 
 // ===== ОТПРАВКА =====
@@ -500,7 +390,7 @@ async function submitRental() {
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Отправка...';
 
-  localStorage.setItem("user_phone", phone); // Сохраняем телефон для следующего раза
+  localStorage.setItem("user_phone", phone);
 
   const payload = {
     bookingType: "rental",
@@ -540,7 +430,6 @@ async function submitRental() {
       rentalSelectedTime = "";
       selectedDate = null;
       document.getElementById("rentalDate").value = "";
-      resetSelectedTime();
       renderBalanceUI();
       await loadBookedSlots();
     } else {
@@ -586,14 +475,12 @@ function showError(msg, contacts = false) {
   if (cont) cont.style.display = contacts ? "block" : "none";
   haptic("error");
 }
-
 function closeError() {
   const o = document.getElementById("errorOverlay");
   if (!o) return;
   o.classList.remove("active");
   document.body.style.overflow = "";
 }
-
 function showSuccess(text) {
   const o = document.getElementById("successOverlay");
   const t = document.getElementById("successText");
@@ -602,7 +489,6 @@ function showSuccess(text) {
   o.classList.add("active");
   document.body.style.overflow = "hidden";
 }
-
 function closeSuccess() {
   const o = document.getElementById("successOverlay");
   if (!o) return;
@@ -619,7 +505,23 @@ document.addEventListener("click", (e) => {
 
 // ===== ИНИЦИАЛИЗАЦИЯ =====
 document.addEventListener("DOMContentLoaded", async () => {
-  // Подтягивание телефона
+  const select = document.getElementById("rentalHours");
+  if (select) {
+    select.addEventListener("change", () => {
+      rentalSelectedHours = parseInt(select.value) || 1;
+      if (rentalSelectedTime) {
+        const startHour = parseInt(rentalSelectedTime.split(":")[0]);
+        if (
+          !checkAvailability(rentalSelectedDate, startHour, rentalSelectedHours)
+        ) {
+          rentalSelectedTime = "";
+        }
+      }
+      renderTimeGrid();
+      updateSummary();
+    });
+  }
+
   const phoneInput = document.getElementById("rentalPhone");
   if (phoneInput) {
     const savedPhone = localStorage.getItem("user_phone");
@@ -644,7 +546,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  // Подтягивание Username и бейдж (как в бронировании)
   const nameField = document.getElementById("nameField");
   const userNameInput = document.getElementById("rentalUserName");
   if (window.Telegram?.WebApp?.initDataUnsafe?.user) {

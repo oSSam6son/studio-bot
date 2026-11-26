@@ -135,10 +135,8 @@ function showError(message, showContacts = false) {
       contacts.style.display = showContacts ? "block" : "none";
     }
   }
-
-  if (telegramApp && telegramApp.isTelegram) {
+  if (telegramApp && telegramApp.isTelegram)
     telegramApp.hapticFeedback("error");
-  }
 }
 
 function closeError() {
@@ -252,14 +250,17 @@ function selectDate(date) {
   if (dateField) dateField.classList.remove("error");
   dateInput.closest(".form-group")?.classList.remove("error");
 
-  resetSelectedTime();
+  // Сбрасываем время при смене даты и обновляем сетку
+  selectedTime = "";
+  document.getElementById("timeSelect").value = "";
+  updateTimeGrid();
+
   renderCalendar();
 
   const modal = document.getElementById("calendarModal");
   if (modal && modal.classList.contains("active") && window.innerWidth <= 768) {
     modal.classList.remove("active");
   }
-
   if (telegramApp) telegramApp.hapticFeedback("light");
 }
 
@@ -309,213 +310,60 @@ document.addEventListener("click", (e) => {
   }
 });
 
-// ===== ПОПАП ВРЕМЕНИ =====
-function openTimePicker() {
-  const dateStr = document.getElementById("bookingDate").value;
-
-  if (!dateStr || dateStr.length !== 10) {
-    const dateField = document.getElementById("dateField");
-    if (dateField) {
-      dateField.classList.add("error");
-      dateField.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    if (telegramApp) telegramApp.hapticFeedback("error");
-    return;
-  }
-
-  const serviceId = document.getElementById("serviceSelect").value;
-  if (!serviceId) {
-    const serviceField = document.getElementById("serviceSelect");
-    serviceField?.closest(".form-group")?.classList.add("error");
-    return;
-  }
-
-  renderDurationOptions();
-  renderTimePicker(dateStr);
-
-  const doneBtn = document.getElementById("timePickerDone");
-  if (doneBtn) doneBtn.disabled = !selectedTime;
-
-  const overlay = document.getElementById("timePickerOverlay");
-  if (!overlay) return;
-  overlay.classList.add("active");
-  document.body.style.overflow = "hidden";
-
-  if (telegramApp) telegramApp.hapticFeedback("light");
-}
-
-function closeTimePicker(event, force = false) {
-  if (!force && event && event.target !== event.currentTarget) return;
-  const overlay = document.getElementById("timePickerOverlay");
-  if (!overlay) return;
-  overlay.classList.remove("active");
-  document.body.style.overflow = "";
-}
-
-function updateTimePickerHeader(hours) {
-  const titleEl = document.querySelector(".time-picker-header h3");
-  if (!titleEl) return;
-
-  if (selectedTime) {
-    const startHour = parseInt(selectedTime.split(":")[0]);
-    const endHour = (startHour + hours) % 24;
-    const startStr = `${startHour.toString().padStart(2, "0")}:00`;
-    const endStr = `${endHour.toString().padStart(2, "0")}:00`;
-    titleEl.innerHTML = `Выберите время <span class="time-picker-hours-badge">${startStr} — ${endStr}</span>`;
-  } else {
-    titleEl.innerHTML = `Выберите время <span class="time-picker-hours-badge">${hours} ч</span>`;
-  }
-}
-
-function renderDurationOptions() {
-  const container = document.getElementById("durationOptions");
-  const wrapper = document.getElementById("durationWrapper");
-  if (!container || !wrapper) return;
-
-  const serviceId = document.getElementById("serviceSelect").value;
-  const service = services.find((s) => s.id === serviceId);
-
-  if (service && service.defaultHours) {
-    wrapper.style.display = "none";
-    document.getElementById("hoursSelect").value = service.defaultHours;
-    return;
-  }
-
-  wrapper.style.display = "flex";
-
-  const durations = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
-  const current = parseInt(document.getElementById("hoursSelect").value) || 1;
-
-  container.innerHTML = "";
-
-  durations.forEach((h) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "duration-btn" + (h === current ? " active" : "");
-    btn.textContent = `${h} ч`;
-    btn.onclick = () => selectDuration(h);
-    container.appendChild(btn);
-  });
-}
-
-function selectDuration(hours) {
-  document.getElementById("hoursSelect").value = hours;
-
-  document
-    .querySelectorAll(".duration-btn")
-    .forEach((btn) => btn.classList.remove("active"));
-  const activeBtn = Array.from(document.querySelectorAll(".duration-btn")).find(
-    (b) => b.textContent === `${hours} ч`,
-  );
-  if (activeBtn) activeBtn.classList.add("active");
-
-  selectedTime = "";
-  const timeInput = document.getElementById("timeSelect");
-  if (timeInput) timeInput.value = "";
-  const timeDisplay = document.getElementById("timeDisplay");
-  if (timeDisplay) {
-    timeDisplay.textContent = "Выберите время...";
-    timeDisplay.classList.remove("has-value");
-  }
-  const doneBtn = document.getElementById("timePickerDone");
-  if (doneBtn) doneBtn.disabled = true;
-
-  updatePrice();
-
-  const dateStr = document.getElementById("bookingDate").value;
-  if (dateStr && dateStr.length === 10) {
-    renderTimePicker(dateStr);
-  } else {
-    updateTimePickerHeader(hours);
-  }
-
-  if (telegramApp) telegramApp.hapticFeedback("light");
-}
-
-function renderTimePicker(dateStr) {
-  const grid = document.getElementById("timePickerGrid");
+// ===== СЕТКА ВРЕМЕНИ =====
+function updateTimeGrid() {
+  const grid = document.getElementById("bookingTimeGrid");
   if (!grid) return;
+
+  grid.innerHTML = "";
+  const dateStr = document.getElementById("bookingDate").value;
+
+  if (!dateStr) {
+    grid.innerHTML = '<p class="rental-time-empty">Сначала выберите дату</p>';
+    return;
+  }
 
   const requestedHours =
     parseInt(document.getElementById("hoursSelect").value) || 1;
+  const timeInput = document.getElementById("timeSelect");
 
-  const dateInfo = document.getElementById("timePickerDate");
-  if (dateInfo) dateInfo.textContent = dateStr;
-
-  updateTimePickerHeader(requestedHours);
-  grid.innerHTML = "";
+  // Если выбранное время стало недоступным из-за смены часов, сбрасываем его
+  if (selectedTime) {
+    const startHour = parseInt(selectedTime.split(":")[0]);
+    if (!checkSlotsAvailability(dateStr, startHour, requestedHours).ok) {
+      selectedTime = "";
+      if (timeInput) timeInput.value = "";
+    }
+  }
 
   for (let hour = 0; hour < 24; hour++) {
     const time = `${hour.toString().padStart(2, "0")}:00`;
     const canBook = checkSlotsAvailability(dateStr, hour, requestedHours).ok;
 
-    const slot = document.createElement("div");
-    slot.className = "time-slot " + (canBook ? "free" : "busy");
-    slot.textContent = time;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "time-slot " + (canBook ? "free" : "busy");
+    btn.textContent = time;
+    btn.disabled = !canBook;
 
     if (canBook) {
-      if (time === selectedTime) slot.classList.add("selected");
-      slot.onclick = () => selectTime(time);
+      if (time === selectedTime) btn.classList.add("selected");
+      btn.addEventListener("click", () => {
+        selectedTime = time;
+        if (timeInput) timeInput.value = time;
+        document.getElementById("timeField")?.classList.remove("error");
+
+        // Подсветка выбранной кнопки
+        document
+          .querySelectorAll("#bookingTimeGrid .time-slot")
+          .forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+
+        if (telegramApp) telegramApp.hapticFeedback("light");
+      });
     }
-    grid.appendChild(slot);
+    grid.appendChild(btn);
   }
-}
-
-function selectTime(time) {
-  selectedTime = time;
-
-  const requestedHours =
-    parseInt(document.getElementById("hoursSelect").value) || 1;
-  const startHour = parseInt(time.split(":")[0]);
-  const endHour = (startHour + requestedHours) % 24;
-  const rangeText = `${startHour.toString().padStart(2, "0")}:00 — ${endHour.toString().padStart(2, "0")}:00`;
-
-  const timeDisplay = document.getElementById("timeDisplay");
-  if (timeDisplay) {
-    timeDisplay.textContent = rangeText;
-    timeDisplay.classList.add("has-value");
-  }
-
-  const timeInput = document.getElementById("timeSelect");
-  if (timeInput) timeInput.value = time;
-
-  document.getElementById("timeField")?.classList.remove("error");
-  updateTimePickerHeader(requestedHours);
-
-  document.querySelectorAll(".time-slot").forEach((slot) => {
-    slot.classList.remove("selected");
-    if (slot.textContent === time && slot.classList.contains("free")) {
-      slot.classList.add("selected");
-    }
-  });
-
-  const doneBtn = document.getElementById("timePickerDone");
-  if (doneBtn) doneBtn.disabled = false;
-
-  if (telegramApp) telegramApp.hapticFeedback("light");
-}
-
-function resetSelectedTime() {
-  selectedTime = "";
-  const timeDisplay = document.getElementById("timeDisplay");
-  if (timeDisplay) {
-    timeDisplay.textContent = "Выберите время...";
-    timeDisplay.classList.remove("has-value");
-  }
-  const timeInput = document.getElementById("timeSelect");
-  if (timeInput) timeInput.value = "";
-
-  const hoursSelect = document.getElementById("hoursSelect");
-  if (hoursSelect) {
-    const requestedHours = parseInt(hoursSelect.value) || 1;
-    updateTimePickerHeader(requestedHours);
-  }
-}
-
-function confirmTimePicker() {
-  if (!selectedTime) return;
-  closeTimePicker(null, true);
-  if (telegramApp) telegramApp.hapticFeedback("success");
 }
 
 // ===== ЦЕНА =====
@@ -569,7 +417,6 @@ function updatePrice() {
   priceSummary.style.display = "flex";
 }
 
-// ⭐ Скидка только по userId
 function isDiscountActive() {
   const userId = telegramApp?.getUserId();
   if (!userId) return false;
@@ -593,7 +440,6 @@ async function sendToTelegram(bookingData) {
     const data = await response.json();
     return data.ok === true;
   } catch (error) {
-    // ⭐ Сюда попадаем при "fetch failed" — сеть/соединение оборвалось
     console.error("Booking fetch failed:", error);
     return false;
   }
@@ -613,12 +459,14 @@ async function loadBookedDatesInBackground() {
     bookedSlots = data.bookings || {};
     localStorage.setItem("bookedSlots", JSON.stringify(bookedSlots));
     renderCalendar();
+    updateTimeGrid();
   } catch (error) {
     const cached = localStorage.getItem("bookedSlots");
     if (cached) {
       try {
         bookedSlots = JSON.parse(cached);
         renderCalendar();
+        updateTimeGrid();
       } catch (e) {}
     }
   }
@@ -733,7 +581,6 @@ async function submitBooking() {
   btnBook.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Отправка...';
   btnBook.disabled = true;
 
-  // ⭐ Ждём завершения fetch — успех или ошибка, без таймаута
   const sent = await sendToTelegram(bookingData);
 
   btnBook.innerHTML = originalText;
@@ -759,7 +606,8 @@ function clearForm() {
   document.getElementById("hoursSelect").value = "1";
   document.getElementById("userPhone").value = "";
 
-  resetSelectedTime();
+  selectedTime = "";
+  updateTimeGrid();
 
   const nameField = document.getElementById("nameField");
   if (nameField && !nameField.classList.contains("hidden-in-tg")) {
@@ -770,6 +618,7 @@ function clearForm() {
   updatePrice();
 
   document.getElementById("dateField").style.display = "none";
+  document.getElementById("hoursField").style.display = "none";
   document.getElementById("timeField").style.display = "none";
 
   const wrapper = document.getElementById("bookingWrapper");
@@ -779,12 +628,14 @@ function clearForm() {
 
   document.getElementById("dateField")?.classList.remove("error");
   document.getElementById("timeField")?.classList.remove("error");
+  document.getElementById("hoursField")?.classList.remove("error");
 }
 
 function onServiceSelect() {
   const serviceId = document.getElementById("serviceSelect").value;
   const bookingWrapper = document.getElementById("bookingWrapper");
   const dateField = document.getElementById("dateField");
+  const hoursField = document.getElementById("hoursField");
   const timeField = document.getElementById("timeField");
   const hoursSelect = document.getElementById("hoursSelect");
 
@@ -793,8 +644,8 @@ function onServiceSelect() {
   if (!serviceId) {
     bookingWrapper.classList.remove("has-calendar", "no-calendar");
     dateField.style.display = "none";
+    hoursField.style.display = "none";
     timeField.style.display = "none";
-    resetSelectedTime();
     updatePrice();
     return;
   }
@@ -803,23 +654,35 @@ function onServiceSelect() {
   if (!service) return;
 
   document.getElementById("bookingDate").value = "";
-  resetSelectedTime();
+  document.getElementById("timeSelect").value = "";
+  selectedTime = "";
   selectedDate = null;
 
   dateField.classList.remove("error");
+  hoursField.classList.remove("error");
   timeField.classList.remove("error");
 
   if (service.bookingType === "none") {
     bookingWrapper.classList.remove("has-calendar");
     bookingWrapper.classList.add("no-calendar");
     dateField.style.display = "none";
+    hoursField.style.display = "none";
     timeField.style.display = "none";
   } else if (service.bookingType === "hourly") {
     bookingWrapper.classList.remove("no-calendar");
+    bookingWrapper.classList.add("has-calendar");
     dateField.style.display = "block";
     timeField.style.display = "block";
-    bookingWrapper.classList.add("has-calendar");
-    hoursSelect.value = service.defaultHours || "1";
+
+    if (service.defaultHours) {
+      hoursField.style.display = "none";
+      hoursSelect.value = service.defaultHours;
+    } else {
+      hoursField.style.display = "block";
+      hoursSelect.value = "1";
+    }
+
+    updateTimeGrid();
   }
 
   renderCalendar();
@@ -832,6 +695,7 @@ function onServiceSelect() {
 document.addEventListener("DOMContentLoaded", () => {
   renderCalendar();
 
+  // Подтягиваем имя из Telegram
   const nameField = document.getElementById("nameField");
   const userNameInput = document.getElementById("userName");
 
@@ -851,36 +715,38 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Если в URL передан ID услуги (переход со страницы услуг)
   if (selectedServiceId) {
     document.getElementById("serviceSelect").value = selectedServiceId;
     onServiceSelect();
   }
 
-  ["serviceSelect", "bookingDate", "userName", "userPhone"].forEach(
-    clearErrorOnInput,
-  );
+  // Обработчики сброса ошибок
+  [
+    "serviceSelect",
+    "bookingDate",
+    "userName",
+    "userPhone",
+    "hoursSelect",
+  ].forEach(clearErrorOnInput);
 
-  const dateInput = document.getElementById("bookingDate");
-  const dateField = document.getElementById("dateField");
-  if (dateInput && dateField) {
-    dateInput.addEventListener("change", () =>
-      dateField.classList.remove("error"),
-    );
-    dateInput.addEventListener("input", () =>
-      dateField.classList.remove("error"),
-    );
+  // Обработчик смены количества часов
+  const hoursSelect = document.getElementById("hoursSelect");
+  if (hoursSelect) {
+    hoursSelect.addEventListener("change", () => {
+      updateTimeGrid();
+      updatePrice();
+    });
   }
 
+  // Маска для телефона
   const phoneInput = document.getElementById("userPhone");
-
   if (phoneInput) {
     phoneInput.addEventListener("input", (e) => {
       const input = e.target;
       const inputType = e.inputType || "";
 
-      if (inputType.startsWith("delete")) {
-        return;
-      }
+      if (inputType.startsWith("delete")) return;
 
       let digits = input.value.replace(/\D/g, "").slice(0, 15);
 
@@ -891,22 +757,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       let formatted = "+" + digits[0];
-
-      if (digits.length > 1) {
-        formatted += " (" + digits.slice(1, 4);
-      }
-      if (digits.length >= 4) {
-        formatted += ")";
-      }
-      if (digits.length > 4) {
-        formatted += " " + digits.slice(4, 7);
-      }
-      if (digits.length > 7) {
-        formatted += "-" + digits.slice(7, 9);
-      }
-      if (digits.length > 9) {
-        formatted += "-" + digits.slice(9, 11);
-      }
+      if (digits.length > 1) formatted += " (" + digits.slice(1, 4);
+      if (digits.length >= 4) formatted += ")";
+      if (digits.length > 4) formatted += " " + digits.slice(4, 7);
+      if (digits.length > 7) formatted += "-" + digits.slice(7, 9);
+      if (digits.length > 9) formatted += "-" + digits.slice(9, 11);
 
       input.value = formatted;
       input.setSelectionRange(formatted.length, formatted.length);
@@ -914,5 +769,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Загрузка занятых дат
   loadBookedDatesInBackground();
 });

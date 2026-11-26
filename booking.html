@@ -33,15 +33,28 @@
 
         <div class="booking-wrapper" id="bookingWrapper">
           <div class="booking-form">
-            <div class="form-group">
-              <label>Выберите услугу</label>
-              <select id="serviceSelect" onchange="onServiceSelect()">
-                <option value="">Выберите услугу...</option>
-                <option value="recording">Запись вокала — 2 500 ₽/час</option>
-                <option value="mixing">Сведение — 5 000 ₽</option>
-                <option value="mastering">Мастеринг — 3 000 ₽</option>
-                <option value="full">Под ключ — от 15 000 ₽</option>
+            <!-- ⭐ ЧАСЫ (селект) -->
+            <div class="form-group" id="hoursField" style="display: none">
+              <label>Количество часов</label>
+              <select
+                id="hoursSelect"
+                class="custom-select"
+                onchange="updateTimeGrid()"
+              >
+                <option value="1">1 час</option>
+                <option value="2">2 часа</option>
+                <option value="3">3 часа</option>
+                <option value="4">4 часа</option>
+                <option value="5">5 часов</option>
+                <option value="6">6 часов</option>
               </select>
+            </div>
+
+            <!-- ⭐ СЕТКА ВРЕМЕНИ -->
+            <div class="form-group" id="timeField" style="display: none">
+              <label>Время начала</label>
+              <div class="time-picker-grid" id="bookingTimeGrid"></div>
+              <input type="hidden" id="timeSelect" value="" />
             </div>
 
             <div class="form-group" id="dateField" style="display: none">

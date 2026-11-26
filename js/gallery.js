@@ -1,12 +1,13 @@
 // ===== ДАННЫЕ ГАЛЕРЕИ =====
 const galleryData = [
-  { title: "Основной зал", url: "images/studio-1.jpg" },
-  { title: "Микшерный пульт", url: "images/studio-2.jpg" },
-  { title: "Вокальная комната", url: "images/studio-3.jpg" },
-  { title: "Оборудование", url: "images/studio-4.jpg" },
-  { title: "Зона отдыха", url: "images/studio-5.jpg" },
-  { title: "Акустика", url: "images/studio-6.jpg" },
-  { title: "Барабаны", url: "images/studio-7.jpg" },
+  { url: "images/studio-1.jpg" },
+  { url: "images/studio-2.jpg" },
+  { url: "images/studio-3.jpg" },
+  { url: "images/studio-4.jpg" },
+  { url: "images/studio-5.jpg" },
+  { url: "images/studio-6.jpg" },
+  { url: "images/studio-7.jpg" },
+  { url: "images/studio-8.jpg" },
 ];
 
 // ===== СОСТОЯНИЕ =====
@@ -29,8 +30,8 @@ function initGallery() {
     slide.dataset.index = index;
     slide.onclick = () => handleSlideClick(index);
     slide.innerHTML = `
-      <img src="${image.url}" alt="${image.title}" loading="lazy">
-      <div class="gallery-slide-title">${image.title}</div>
+      <img src="${image.url}" loading="lazy">
+      <div class="gallery-slide-title"></div>
     `;
     track.appendChild(slide);
   });
