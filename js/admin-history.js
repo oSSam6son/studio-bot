@@ -12,12 +12,20 @@ function adminGet(path) {
   });
 }
 
-// ⭐ безопасный парсер
 async function safeJson(response) {
   try {
-    return await response.json();
+    const text = await response.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      console.error(
+        "Vercel returned HTML instead of JSON:",
+        text.slice(0, 200),
+      );
+      return { ok: false, error: "bad_response" };
+    }
   } catch {
-    return { ok: false, error: "bad_response", bookings: [] };
+    return { ok: false, error: "bad_response" };
   }
 }
 
