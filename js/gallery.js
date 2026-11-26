@@ -7,7 +7,6 @@ const galleryData = [
   { url: "images/studio-5.jpg" },
   { url: "images/studio-6.jpg" },
   { url: "images/studio-7.jpg" },
-  { url: "images/studio-8.jpg" },
 ];
 
 // ===== СОСТОЯНИЕ =====
