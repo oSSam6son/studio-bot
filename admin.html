@@ -54,45 +54,6 @@
             <i class="fas fa-history"></i> История заявок
           </a>
           <div class="admin-card">
-            <h3>Начислить часы</h3>
-            <p class="admin-card-hint">
-              Вручную начислить клиенту часы аренды (например, при оплате
-              наличными)
-            </p>
-            <div class="admin-hours-form">
-              <input
-                type="text"
-                id="grantUserId"
-                placeholder="Telegram ID клиента"
-                inputmode="numeric"
-              />
-              <input
-                type="number"
-                id="grantHoursCount"
-                placeholder="Часы"
-                min="1"
-                step="1"
-              />
-              <input
-                type="text"
-                id="grantNote"
-                placeholder="Комментарий (необязательно)"
-              />
-              <button onclick="grantHours()">
-                <i class="fas fa-plus-circle"></i> Начислить
-              </button>
-            </div>
-          </div>
-
-          <div
-            class="admin-card"
-            id="pendingPurchasesCard"
-            style="display: none"
-          >
-            <h3>Заявки на покупку часов</h3>
-            <div class="admin-purchases-list" id="pendingPurchasesList"></div>
-          </div>
-          <div class="admin-card">
             <h3>Закрыть весь день</h3>
             <div class="admin-date-input">
               <input

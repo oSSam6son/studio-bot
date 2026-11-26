@@ -33,6 +33,14 @@ const services = [
     bookingType: "hourly",
     defaultHours: 2,
   },
+  {
+    id: "rehearsal",
+    name: "Репетиция",
+    description: "Аренда студии для репетиции",
+    price: 1500,
+    icon: "fa-guitar",
+    bookingType: "hourly",
+  },
 ];
 
 // ===== НАСТРОЙКИ =====
