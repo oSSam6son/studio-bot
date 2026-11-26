@@ -8,10 +8,12 @@ export async function proxyToWorker(req, res, workerPath) {
       "Content-Type": "text/plain",
     };
 
-    // ⭐ пароль: сначала header (безопасно), потом query (fallback для старого фронта).
-    // На воркер всегда уходит в header — в URL не светится.
+    // ⭐ пароль: ищем и в заголовке, и в query (на всякий случай)
     const adminPassword =
-      req.headers["x-admin-password"] || req.query?.password;
+      req.headers["x-admin-password"] ||
+      req.query?.password ||
+      req.body?.password;
+
     if (adminPassword) {
       headers["X-Admin-Password"] = String(adminPassword);
     }
@@ -21,12 +23,17 @@ export async function proxyToWorker(req, res, workerPath) {
       headers,
     };
 
+    // Безопасная обработка body: если body undefined, не ломаем fetch
     if (req.method === "POST" || req.method === "PUT") {
-      fetchOptions.body =
-        typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+      if (typeof req.body === "string") {
+        fetchOptions.body = req.body;
+      } else if (req.body && Object.keys(req.body).length > 0) {
+        fetchOptions.body = JSON.stringify(req.body);
+      } else {
+        fetchOptions.body = ""; // Пустая строка вместо undefined
+      }
     }
 
-    // ⭐ таймаут, чтобы не висеть до лимита Vercel
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     fetchOptions.signal = controller.signal;
