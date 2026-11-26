@@ -3,13 +3,13 @@
 // Работает независимо от telegram.js — использует window.Telegram.WebApp напрямую.
 
 (function () {
-  const BASE_PRICE_PER_HOUR = 1000;
+  const BASE_PRICE_PER_HOUR = 900;
 
   const PACKAGES = {
-    p10: { hours: 10, price: 10000 },
-    p20: { hours: 20, price: 19000, badge: "ХИТ", badgeClass: "hit" },
-    p50: { hours: 50, price: 45000 },
-    p100: { hours: 100, price: 80000, badge: "ВЫГОДНО", badgeClass: "best" },
+    p10: { hours: 10, price: 9000 },
+    p20: { hours: 20, price: 15000, badge: "ХИТ", badgeClass: "hit" },
+    p50: { hours: 50, price: 30000 },
+    p100: { hours: 100, price: 50000, badge: "ВЫГОДНО", badgeClass: "best" },
   };
 
   let currentBalance = 0;
