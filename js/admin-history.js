@@ -4,9 +4,21 @@ let currentFilter = "all";
 let showAll = false;
 const PREVIEW_COUNT = 10;
 
+// ⭐ пароль в заголовке вместо URL
 function adminGet(path) {
   const pass = localStorage.getItem("adminPassword") || "";
-  return fetch(`${WORKER_URL}${path}?password=${encodeURIComponent(pass)}`);
+  return fetch(`${WORKER_URL}${path}`, {
+    headers: { "X-Admin-Password": pass },
+  });
+}
+
+// ⭐ безопасный парсер
+async function safeJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    return { ok: false, error: "bad_response", bookings: [] };
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -31,7 +43,7 @@ async function loadHistory() {
       return;
     }
 
-    const data = await response.json();
+    const data = await safeJson(response);
     allBookings = data.bookings || [];
     renderHistory();
   } catch (error) {

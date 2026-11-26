@@ -64,6 +64,11 @@ class TelegramIntegration {
     return user?.id || null;
   }
 
+  getInitData() {
+    if (!this.isTelegram) return "";
+    return this.tg.initData || "";
+  }
+
   sendData(data) {
     if (this.isTelegram) {
       this.tg.sendData(JSON.stringify(data));

@@ -733,6 +733,7 @@ async function submitBooking() {
     originalPrice: `${originalPrice.toLocaleString()} ₽`,
     discountApplied: discountActive ? `-${DISCOUNT_PERCENT}%` : "Нет",
     timestamp: new Date().toISOString(),
+    initData: telegramApp?.getInitData?.() || "",
   };
 
   const btnBook = document.querySelector(".btn-book");
