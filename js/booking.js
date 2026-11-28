@@ -689,18 +689,14 @@ function onServiceSelect() {
   hoursField.classList.remove("error");
   timeField.classList.remove("error");
 
-  if (service.bookingType === "none") {
-    bookingWrapper.classList.remove("has-calendar");
-    bookingWrapper.classList.add("no-calendar");
-    dateField.style.display = "none";
-    hoursField.style.display = "none";
-    timeField.style.display = "none";
-  } else if (service.bookingType === "hourly") {
-    bookingWrapper.classList.remove("no-calendar");
-    bookingWrapper.classList.add("has-calendar");
-    dateField.style.display = "block";
-    timeField.style.display = "block";
+  // ⭐ ДАТА ТЕПЕРЬ ПОКАЗЫВАЕТСЯ ВСЕГДА
+  bookingWrapper.classList.add("has-calendar");
+  bookingWrapper.classList.remove("no-calendar");
+  dateField.style.display = "block";
 
+  if (service.bookingType === "hourly") {
+    // Если почасовая — показываем часы и время
+    timeField.style.display = "block";
     if (service.defaultHours) {
       hoursField.style.display = "none";
       hoursSelect.value = service.defaultHours;
@@ -708,8 +704,11 @@ function onServiceSelect() {
       hoursField.style.display = "block";
       hoursSelect.value = "1";
     }
-
     updateTimeGrid();
+  } else {
+    // Если фиксированная — скрываем часы и время, но дата остается!
+    hoursField.style.display = "none";
+    timeField.style.display = "none";
   }
 
   renderCalendar();
