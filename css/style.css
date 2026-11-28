@@ -4863,3 +4863,29 @@ body:has(.vpn-banner.visible) {
     grid-column: auto;
   }
 }
+
+/* ⭐ Календарь для страницы аренды (модалка по центру) */
+#calendarModal.active {
+  display: flex;
+  align-items: center; /* Центрируем на ПК */
+  justify-content: center;
+  padding: 20px;
+}
+
+#calendarModal .calendar-modal-content {
+  border-radius: var(--radius-lg); /* Скругляем со всех сторон */
+  border-bottom: 1px solid var(--border-subtle);
+  animation: modalPop 0.3s ease; /* Анимация всплытия */
+}
+
+@media (max-width: 768px) {
+  #calendarModal.active {
+    align-items: flex-end; /* На мобилке оставляем выезд снизу */
+    padding: 0;
+  }
+  #calendarModal .calendar-modal-content {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-bottom: none;
+    animation: slideUp 0.3s ease;
+  }
+}

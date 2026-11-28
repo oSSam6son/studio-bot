@@ -345,7 +345,7 @@ function selectDate(date) {
   renderTimeGrid();
 
   const modal = document.getElementById("calendarModal");
-  if (modal && modal.classList.contains("active") && window.innerWidth <= 768) {
+  if (modal) {
     modal.classList.remove("active");
   }
   haptic("light");
@@ -360,12 +360,10 @@ function changeMonth(direction) {
 }
 
 function openCalendar() {
-  if (window.innerWidth <= 768) {
-    const modal = document.getElementById("calendarModal");
-    if (modal) {
-      modal.classList.add("active");
-      renderCalendar();
-    }
+  const modal = document.getElementById("calendarModal");
+  if (modal) {
+    modal.classList.add("active");
+    renderCalendar();
   }
   haptic("light");
 }
@@ -374,9 +372,10 @@ function toggleCalendar(event) {
   if (event) event.stopPropagation();
   const modal = document.getElementById("calendarModal");
   if (!modal) return;
-  if (window.innerWidth <= 768) {
-    modal.classList.toggle("active");
-    if (modal.classList.contains("active")) renderCalendar();
+
+  modal.classList.toggle("active");
+  if (modal.classList.contains("active")) {
+    renderCalendar();
   }
 }
 
