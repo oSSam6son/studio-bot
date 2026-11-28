@@ -288,7 +288,7 @@ function selectDate(date) {
   renderCalendar();
 
   const modal = document.getElementById("calendarModal");
-  if (modal && modal.classList.contains("active") && window.innerWidth <= 768) {
+  if (modal) {
     modal.classList.remove("active");
   }
   if (telegramApp) telegramApp.hapticFeedback("light");
@@ -303,12 +303,10 @@ function changeMonth(direction) {
 }
 
 function openCalendar() {
-  if (window.innerWidth <= 768) {
-    const modal = document.getElementById("calendarModal");
-    if (modal) {
-      modal.classList.add("active");
-      renderCalendar();
-    }
+  const modal = document.getElementById("calendarModal");
+  if (modal) {
+    modal.classList.add("active");
+    renderCalendar();
   }
   if (telegramApp) telegramApp.hapticFeedback("light");
 }
@@ -317,10 +315,9 @@ function toggleCalendar(event) {
   if (event) event.stopPropagation();
   const modal = document.getElementById("calendarModal");
   if (!modal) return;
-  if (window.innerWidth <= 768) {
-    modal.classList.toggle("active");
-    if (modal.classList.contains("active")) renderCalendar();
-  }
+
+  modal.classList.toggle("active");
+  if (modal.classList.contains("active")) renderCalendar();
 }
 
 document.addEventListener("click", (e) => {

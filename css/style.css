@@ -4889,3 +4889,43 @@ body:has(.vpn-banner.visible) {
     animation: slideUp 0.3s ease;
   }
 }
+
+.calendar-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 8, 10, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 2000;
+  align-items: center; /* Центрируем по умолчанию (для ПК) */
+  justify-content: center;
+  padding: 20px;
+}
+
+.calendar-modal.active {
+  display: flex;
+}
+
+.calendar-modal-content {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  width: 100%;
+  max-width: 450px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-lg);
+  animation: modalPop 0.3s ease;
+  position: relative;
+}
+
+/* Анимация появления */
+@keyframes modalPop {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
