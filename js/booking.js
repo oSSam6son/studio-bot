@@ -689,26 +689,38 @@ function onServiceSelect() {
   hoursField.classList.remove("error");
   timeField.classList.remove("error");
 
-  // ⭐ ДАТА ТЕПЕРЬ ПОКАЗЫВАЕТСЯ ВСЕГДА
-  bookingWrapper.classList.add("has-calendar");
-  bookingWrapper.classList.remove("no-calendar");
-  dateField.style.display = "block";
+  // ⭐ Услуги, для которых календарь остается сбоку
+  const WITH_SIDEBAR_CALENDAR = ["recording", "audiobooks", "arrangement"];
+  const showSidebar = WITH_SIDEBAR_CALENDAR.includes(serviceId);
 
-  if (service.bookingType === "hourly") {
-    // Если почасовая — показываем часы и время
-    timeField.style.display = "block";
-    if (service.defaultHours) {
-      hoursField.style.display = "none";
-      hoursSelect.value = service.defaultHours;
+  if (showSidebar) {
+    // Сбоку: форма + календарь
+    bookingWrapper.classList.add("has-calendar");
+    bookingWrapper.classList.remove("no-calendar");
+    dateField.style.display = "block";
+
+    // Часы и время показываем только для почасовых
+    if (service.bookingType === "hourly") {
+      timeField.style.display = "block";
+      if (service.defaultHours) {
+        hoursField.style.display = "none";
+        hoursSelect.value = service.defaultHours;
+      } else {
+        hoursField.style.display = "block";
+        hoursSelect.value = "1";
+      }
+      updateTimeGrid();
     } else {
-      hoursField.style.display = "block";
-      hoursSelect.value = "1";
+      timeField.style.display = "none";
+      hoursField.style.display = "none";
     }
-    updateTimeGrid();
   } else {
-    // Если фиксированная — скрываем часы и время, но дата остается!
-    hoursField.style.display = "none";
+    // Остальные: растягиваем форму, календарь будет модалкой
+    bookingWrapper.classList.add("no-calendar");
+    bookingWrapper.classList.remove("has-calendar");
+    dateField.style.display = "block";
     timeField.style.display = "none";
+    hoursField.style.display = "none";
   }
 
   renderCalendar();
@@ -797,4 +809,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Загрузка занятых дат
   loadBookedDatesInBackground();
+});
+
+// Закрытие календаря по клику вне модалки (обновленный)
+document.addEventListener("click", (e) => {
+  const modal = document.getElementById("calendarModal");
+  if (!modal || !modal.classList.contains("active")) return;
+
+  const modalContent = modal.querySelector(".calendar-modal-content");
+  if (!modalContent) return;
+
+  const isClickOutside = !modalContent.contains(e.target);
+  const isToggleBtn = e.target.closest(".calendar-toggle");
+  const isDateInput = e.target.closest(".date-input-wrapper");
+  const isCloseBtn = e.target.closest(".calendar-close"); // кнопка "Готово"
+
+  if (isClickOutside && !isToggleBtn && !isDateInput && !isCloseBtn) {
+    toggleCalendar(event);
+  }
 });
