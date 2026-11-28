@@ -1,4 +1,4 @@
-// ===== АРЕНДА СТУДИИ (за часы) =====
+// ===== АРЕНДА СТУДИИ =====
 let rentalBalance = 0;
 let rentalBookedSlots = {};
 let rentalSelectedDate = "";
@@ -6,18 +6,19 @@ let rentalSelectedTime = "";
 let rentalSelectedHours = 1;
 let currentDate = new Date();
 let selectedDate = null;
+let isHourlyPayment = false; // ⭐ флаг для оплаты без часов
 
 function getUserId() {
   try {
     return window.Telegram?.WebApp?.initDataUnsafe?.user?.id || null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
 function getInitData() {
   try {
     return window.Telegram?.WebApp?.initData || "";
-  } catch (e) {
+  } catch {
     return "";
   }
 }
@@ -29,7 +30,7 @@ function getUsername() {
     return (
       `${user.first_name || ""} ${user.last_name || ""}`.trim() || "Клиент"
     );
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -40,10 +41,10 @@ function haptic(type = "light") {
     if (type === "error") hf.notificationOccurred("error");
     else if (type === "success") hf.notificationOccurred("success");
     else hf.impactOccurred("light");
-  } catch (e) {}
+  } catch {}
 }
 
-// ===== ЗАГРУЗКА ДАННЫХ =====
+// ===== ЗАГРУЗКА =====
 async function loadBalance() {
   const userId = getUserId();
   if (!userId) {
@@ -57,7 +58,7 @@ async function loadBalance() {
     );
     const data = await res.json();
     rentalBalance = Number(data.hours) || 0;
-  } catch (e) {
+  } catch {
     rentalBalance = 0;
   }
   renderBalanceUI();
@@ -69,7 +70,7 @@ async function loadBookedSlots() {
     const data = await res.json();
     rentalBookedSlots = data.bookings || {};
     localStorage.setItem("bookedSlots", JSON.stringify(rentalBookedSlots));
-  } catch (e) {
+  } catch {
     const cached = localStorage.getItem("bookedSlots");
     if (cached) {
       try {
@@ -87,12 +88,14 @@ function renderBalanceUI() {
   const empty = document.getElementById("rentalEmpty");
   const form = document.getElementById("rentalForm");
   const balanceValue = document.getElementById("rentalBalanceValue");
+  const hourlyBlock = document.getElementById("hourlyPaymentBlock");
 
   if (!card || !empty || !form) return;
 
   card.style.display = "none";
   empty.style.display = "none";
   form.style.display = "none";
+  if (hourlyBlock) hourlyBlock.style.display = "none";
 
   const userId = getUserId();
   if (!userId) {
@@ -100,25 +103,34 @@ function renderBalanceUI() {
     empty.querySelector("h3").textContent = "Откройте в Telegram";
     empty.querySelector("p").textContent =
       "Аренда студии доступна только в Telegram WebApp.";
-    empty.querySelector("button").style.display = "none";
+    const btns = empty.querySelectorAll("button");
+    btns.forEach((b) => (b.style.display = "none"));
     return;
   }
 
   if (balanceValue) balanceValue.textContent = rentalBalance;
 
-  if (rentalBalance <= 0) {
+  if (rentalBalance <= 0 && !isHourlyPayment) {
     empty.style.display = "block";
     empty.querySelector("h3").textContent = "У вас нет часов";
     empty.querySelector("p").textContent =
-      "Для аренды студии нужно приобрести пакет часов. Это выгоднее, чем платить почасово.";
-    empty.querySelector("button").style.display = "inline-flex";
+      "Купите пакет часов (выгоднее) или оплатите аренду почасово.";
+    const btns = empty.querySelectorAll("button");
+    btns.forEach((b) => (b.style.display = "inline-flex"));
   } else {
-    card.style.display = "flex";
+    card.style.display = isHourlyPayment ? "none" : "flex";
     form.style.display = "block";
+    if (hourlyBlock)
+      hourlyBlock.style.display = isHourlyPayment ? "block" : "none";
     updateHoursOptions();
     updateSummary();
     renderTimeGrid();
   }
+}
+
+function enableHourlyPayment() {
+  isHourlyPayment = true;
+  renderBalanceUI();
 }
 
 function updateHoursOptions() {
@@ -126,11 +138,14 @@ function updateHoursOptions() {
   const hint = document.getElementById("rentalHoursHint");
   if (!select) return;
 
-  const maxHours = Math.min(24, rentalBalance);
-  let available = [1, 2, 3, 4, 5, 6, 8, 10, 12, 24].filter(
-    (h) => h <= maxHours,
-  );
-  if (available.length === 0) available = [maxHours];
+  let available;
+  if (isHourlyPayment) {
+    available = [1, 2, 3, 4, 5, 6, 7, 8];
+  } else {
+    const maxHours = Math.min(24, rentalBalance);
+    available = [1, 2, 3, 4, 5, 6, 8, 10, 12, 24].filter((h) => h <= maxHours);
+    if (available.length === 0) available = [maxHours];
+  }
 
   select.innerHTML = available
     .map(
@@ -144,20 +159,34 @@ function updateHoursOptions() {
   }
   select.value = String(rentalSelectedHours);
 
-  if (hint) hint.textContent = `Максимум ${maxHours} ч по балансу`;
+  if (hint) {
+    hint.textContent = isHourlyPayment
+      ? `Оплата: 1 000 ₽/час (максимум 8 ч)`
+      : `Максимум ${Math.min(24, rentalBalance)} ч по балансу`;
+  }
 }
 
 function updateSummary() {
   const hoursEl = document.getElementById("rentalSummaryHours");
   const deductEl = document.getElementById("rentalSummaryDeduct");
   const afterEl = document.getElementById("rentalSummaryAfter");
+  const afterRow = afterEl?.parentElement;
+
   if (hoursEl) hoursEl.textContent = `${rentalSelectedHours} ч`;
-  if (deductEl) deductEl.textContent = `−${rentalSelectedHours} ч`;
-  if (afterEl)
-    afterEl.textContent = `${Math.max(0, rentalBalance - rentalSelectedHours)} ч`;
+
+  if (isHourlyPayment) {
+    if (deductEl)
+      deductEl.textContent = `${(rentalSelectedHours * 1000).toLocaleString("ru-RU")} ₽`;
+    if (afterRow) afterRow.style.display = "none";
+  } else {
+    if (deductEl) deductEl.textContent = `−${rentalSelectedHours} ч`;
+    if (afterEl)
+      afterEl.textContent = `${Math.max(0, rentalBalance - rentalSelectedHours)} ч`;
+    if (afterRow) afterRow.style.display = "flex";
+  }
 }
 
-// ===== СЕТКА ВРЕМЕНИ =====
+// ===== ДАТЫ =====
 function formatDate(date) {
   const d = date.getDate().toString().padStart(2, "0");
   const m = (date.getMonth() + 1).toString().padStart(2, "0");
@@ -171,12 +200,10 @@ function calculateOccupied(startDateRu, startHour, hoursCount) {
     const totalHour = startHour + i;
     const dayOffset = Math.floor(totalHour / 24);
     const hourInDay = totalHour % 24;
-
     const d = new Date(year, month - 1, day);
     d.setDate(d.getDate() + dayOffset);
     const dateStr = formatDate(d);
     const hourStr = `${String(hourInDay).padStart(2, "0")}:00`;
-
     if (!result[dateStr]) result[dateStr] = [];
     result[dateStr].push(hourStr);
   }
@@ -197,7 +224,6 @@ function checkAvailability(dateRu, startHour, hoursCount) {
 function renderTimeGrid() {
   const grid = document.getElementById("rentalTimeGrid");
   if (!grid) return;
-
   grid.innerHTML = "";
 
   if (!rentalSelectedDate) {
@@ -373,7 +399,7 @@ async function submitRental() {
   if (!hours || hours < 1) return showError("Выберите количество часов");
   if (phone.replace(/\D/g, "").length < 10)
     return showError("Введите корректный телефон");
-  if (hours > rentalBalance)
+  if (!isHourlyPayment && hours > rentalBalance)
     return showError(
       `Недостаточно часов. У вас ${rentalBalance} ч, нужно ${hours} ч`,
     );
@@ -393,7 +419,7 @@ async function submitRental() {
   localStorage.setItem("user_phone", phone);
 
   const payload = {
-    bookingType: "rental",
+    bookingType: isHourlyPayment ? "rental_paid" : "rental",
     date,
     time,
     hours: String(hours),
@@ -401,8 +427,13 @@ async function submitRental() {
     name,
     userId,
     username: getUsername(),
-    serviceName: "Аренда студии",
-    serviceId: "rental",
+    serviceName: isHourlyPayment
+      ? "Аренда студии (почасовая оплата)"
+      : "Аренда студии",
+    serviceId: isHourlyPayment ? "rental_paid" : "rental",
+    totalPrice: isHourlyPayment
+      ? `${(hours * 1000).toLocaleString("ru-RU")} ₽`
+      : "0 ₽",
     initData: getInitData(),
   };
 
@@ -418,17 +449,22 @@ async function submitRental() {
     btn.innerHTML = orig;
 
     if (data.ok) {
-      rentalBalance = data.balanceAfter ?? Math.max(0, rentalBalance - hours);
-      if (window.hoursWidget?.refreshBalance)
-        window.hoursWidget.refreshBalance();
+      if (!isHourlyPayment && data.balanceAfter !== undefined) {
+        rentalBalance = data.balanceAfter;
+        if (window.hoursWidget?.refreshBalance)
+          window.hoursWidget.refreshBalance();
+      }
       showSuccess(
-        `${date} в ${time} · ${hours} ч\nОстаток: ${rentalBalance} ч`,
+        isHourlyPayment
+          ? `${date} в ${time} · ${hours} ч\nК оплате: ${(hours * 1000).toLocaleString("ru-RU")} ₽`
+          : `${date} в ${time} · ${hours} ч\nОстаток: ${rentalBalance} ч`,
       );
       haptic("success");
 
       rentalSelectedDate = "";
       rentalSelectedTime = "";
       selectedDate = null;
+      isHourlyPayment = false;
       document.getElementById("rentalDate").value = "";
       renderBalanceUI();
       await loadBookedSlots();
@@ -443,7 +479,7 @@ async function submitRental() {
         showError("Это время уже занято. Выберите другое.");
         await loadBookedSlots();
       } else if (err === "no_user") {
-        showError("Не удалось определить пользователя. Откройте в Telegram.");
+        showError("Не удалось определить пользователя.");
       } else {
         showError("Не удалось отправить заявку. Попробуйте ещё раз.", true);
       }

@@ -54,12 +54,24 @@
           <i class="fas fa-hourglass-empty"></i>
           <h3>У вас нет часов</h3>
           <p>
-            Для аренды студии нужно приобрести пакет часов. Это выгоднее, чем
-            платить почасово.
+            Вы можете купить пакет часов (выгоднее) или оплатить аренду
+            почасово.
           </p>
-          <button class="btn-book" onclick="openHoursPurchase()" style="margin-top: 20px;">
-            <i class="fas fa-coins"></i> Купить часы
-          </button>
+          <div
+            style="
+              display: flex;
+              gap: 10px;
+              justify-content: center;
+              flex-wrap: wrap;
+            "
+          >
+            <button class="btn-primary" onclick="openHoursPurchase()">
+              <i class="fas fa-coins"></i> Купить часы
+            </button>
+            <button class="btn-outline" onclick="enableHourlyPayment()">
+              <i class="fas fa-ruble-sign"></i> Оплатить почасово
+            </button>
+          </div>
         </div>
 
         <div class="rental-form" id="rentalForm" style="display: none">
@@ -104,6 +116,22 @@
             <p class="rental-time-hint">
               Выберите время, на которое свободны все выбранные часы
             </p>
+            <div
+              id="hourlyPaymentBlock"
+              style="display: none; margin-top: 15px"
+            >
+              <div
+                class="admin-card"
+                style="padding: 15px; text-align: center; border-color: #8b5cf6"
+              >
+                <p style="color: #fff; margin-bottom: 10px">
+                  Оплата почасовая: <b>1 000 ₽ / час</b>
+                </p>
+                <p style="font-size: 12px; color: #94a3b8; margin-bottom: 15px">
+                  Максимум 8 часов
+                </p>
+              </div>
+            </div>
           </div>
 
           <div class="form-group" id="nameField">
