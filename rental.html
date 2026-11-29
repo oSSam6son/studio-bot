@@ -91,7 +91,6 @@
             </div>
           </div>
 
-          <!-- ⭐ ОТДЕЛЬНЫЙ ВЫБОР ЧАСОВ -->
           <div class="form-group">
             <label>Сколько часов</label>
             <select id="rentalHours" class="custom-select">
@@ -109,32 +108,32 @@
             <p class="rental-hours-hint" id="rentalHoursHint"></p>
           </div>
 
-          <!-- ⭐ ОТДЕЛЬНАЯ СЕТКА ВРЕМЕНИ -->
           <div class="form-group">
             <label>Время начала</label>
             <div class="time-picker-grid" id="rentalTimeGrid"></div>
-            <p class="rental-time-hint">
+            <p class="rental-time-hint" style="margin-top: 8px">
               Выберите время, на которое свободны все выбранные часы
             </p>
+          </div>
+
+          <div id="hourlyPaymentBlock" style="display: none; margin-top: 15px">
             <div
-              id="hourlyPaymentBlock"
-              style="display: none; margin-top: 15px"
+              class="admin-card"
+              style="
+                padding: 15px;
+                text-align: center;
+                border-color: #8b5cf6;
+                background: rgba(139, 92, 246, 0.05);
+              "
             >
-              <div
-                class="admin-card"
-                style="padding: 15px; text-align: center; border-color: #8b5cf6"
-              >
-                <p style="color: #fff; margin-bottom: 10px">
-                  Оплата почасовая: <b>1 000 ₽ / час</b>
-                </p>
-                <p style="font-size: 12px; color: #94a3b8; margin-bottom: 15px">
-                  Максимум 8 часов
-                </p>
-              </div>
+              <p style="color: #fff; margin-bottom: 5px">
+                Оплата почасовая: <b>1 000 ₽ / час</b>
+              </p>
+              <p style="font-size: 12px; color: #94a3b8">Максимум 8 часов</p>
             </div>
           </div>
 
-          <div class="form-group" id="nameField">
+          <div class="form-group" style="margin-top: 20px" id="nameField">
             <label>Ваш Username в ТГ</label>
             <input type="text" id="rentalUserName" placeholder="@example" />
           </div>
@@ -149,17 +148,19 @@
           </div>
 
           <div class="rental-summary" id="rentalSummary">
-            <div class="rental-summary-row">
+            <div class="rental-summary-row" id="rowRentalHours">
               <span>Аренда</span>
               <strong id="rentalSummaryHours">— ч</strong>
             </div>
-            <div class="rental-summary-row">
-              <span>Списание с баланса</span>
-              <strong id="rentalSummaryDeduct" class="deduct">— ч</strong>
-            </div>
-            <div class="rental-summary-row total">
-              <span>Остаток после</span>
-              <strong id="rentalSummaryAfter">— ч</strong>
+            <div
+              class="rental-summary-row"
+              id="rowRentalPrice"
+              style="display: none"
+            >
+              <span>К оплате</span>
+              <strong id="rentalSummaryPrice" style="color: #22c55e"
+                >— ₽</strong
+              >
             </div>
           </div>
 
@@ -171,12 +172,8 @@
             <i class="fas fa-check"></i> Забронировать
           </button>
 
-          <!-- Модалка календаря (остается) -->
           <div class="calendar-modal" id="calendarModal">
             <div class="calendar-modal-content">
-              <button class="calendar-close-x" onclick="toggleCalendar(event)">
-                <i class="fas fa-times"></i>
-              </button>
               <div class="calendar-header">
                 <button class="calendar-nav" onclick="changeMonth(-1)">
                   <i class="fas fa-chevron-left"></i>
@@ -186,25 +183,12 @@
                   <i class="fas fa-chevron-right"></i>
                 </button>
               </div>
+              <p class="calendar-hint">Нажмите вне окна, чтобы закрыть</p>
               <div class="calendar-weekdays">
                 <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span
                 ><span>Пт</span><span>Сб</span><span>Вс</span>
               </div>
               <div class="calendar-days" id="calendarDays"></div>
-              <div class="calendar-legend">
-                <div class="calendar-legend-item">
-                  <div class="calendar-legend-dot free"></div>
-                  <span>Свободно</span>
-                </div>
-                <div class="calendar-legend-item">
-                  <div class="calendar-legend-dot full"></div>
-                  <span>Закрыто</span>
-                </div>
-                <div class="calendar-legend-item">
-                  <div class="calendar-legend-dot past"></div>
-                  <span>Прошло</span>
-                </div>
-              </div>
               <button class="calendar-close" onclick="toggleCalendar(event)">
                 <i class="fas fa-check"></i> Готово
               </button>

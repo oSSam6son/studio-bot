@@ -33,28 +33,32 @@
 
         <div class="booking-wrapper" id="bookingWrapper">
           <div class="booking-form">
-            <!-- ⭐ ЧАСЫ (селект) -->
-            <div class="form-group" id="hoursField" style="display: none">
-              <label>Количество часов</label>
-              <select
-                id="hoursSelect"
-                class="custom-select"
-                onchange="updateTimeGrid()"
-              >
-                <option value="1">1 час</option>
-                <option value="2">2 часа</option>
-                <option value="3">3 часа</option>
-                <option value="4">4 часа</option>
-                <option value="5">5 часов</option>
-                <option value="6">6 часов</option>
+            <div class="form-group">
+              <label>Выберите услугу</label>
+              <select id="serviceSelect" onchange="onServiceSelect()">
+                <option value="">Выберите услугу...</option>
+                <option value="recording">
+                  Запись вокала и дикторского голоса
+                </option>
+                <option value="audiobooks">Аудиокниги, реклама, озвучка</option>
+                <option value="arrangement">
+                  Аранжировка и создание музыки
+                </option>
+                <option value="lyrics">
+                  Тексты для песен (на русском и др.)
+                </option>
+                <option value="mixing_mastering">
+                  Сведение и мастеринг - готовим релизный звук
+                </option>
+                <option value="full">Трек 'под ключ'</option>
+                <option value="cover">
+                  Обложка для релиза - дизайн и подготовка
+                </option>
+                <option value="distribution">
+                  Цифровая дистрибуция - загрузка на площадки
+                </option>
+                <option value="video">Съёмка клипов и сниппетов</option>
               </select>
-            </div>
-
-            <!-- ⭐ СЕТКА ВРЕМЕНИ -->
-            <div class="form-group" id="timeField" style="display: none">
-              <label>Время начала</label>
-              <div class="time-picker-grid" id="bookingTimeGrid"></div>
-              <input type="hidden" id="timeSelect" value="" />
             </div>
 
             <div class="form-group" id="dateField" style="display: none">
@@ -73,16 +77,23 @@
               </div>
             </div>
 
-            <div class="form-group" id="timeField" style="display: none">
-              <label>Время бронирования</label>
-              <div class="custom-time-picker" onclick="openTimePicker()">
-                <span id="timeDisplay">Выберите время...</span>
-                <i class="fas fa-clock"></i>
-              </div>
-              <input type="hidden" id="timeSelect" value="" />
+            <div class="form-group" id="hoursField" style="display: none">
+              <label>Количество часов</label>
+              <select id="hoursSelect" class="custom-select">
+                <option value="1">1 час</option>
+                <option value="2">2 часа</option>
+                <option value="3">3 часа</option>
+                <option value="4">4 часа</option>
+                <option value="5">5 часов</option>
+                <option value="6">6 часов</option>
+              </select>
             </div>
 
-            <input type="hidden" id="hoursSelect" value="1" />
+            <div class="form-group" id="timeField" style="display: none">
+              <label>Время начала</label>
+              <div class="time-picker-grid" id="bookingTimeGrid"></div>
+              <input type="hidden" id="timeSelect" value="" />
+            </div>
 
             <div class="form-group" id="nameField">
               <label>Ваш Username в ТГ</label>
@@ -133,27 +144,12 @@
                   <i class="fas fa-chevron-right"></i>
                 </button>
               </div>
+              <p class="calendar-hint">Нажмите вне окна, чтобы закрыть</p>
               <div class="calendar-weekdays">
                 <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span
                 ><span>Пт</span><span>Сб</span><span>Вс</span>
               </div>
               <div class="calendar-days" id="calendarDays"></div>
-
-              <div class="calendar-legend">
-                <div class="calendar-legend-item">
-                  <div class="calendar-legend-dot free"></div>
-                  <span>Свободно</span>
-                </div>
-                <div class="calendar-legend-item">
-                  <div class="calendar-legend-dot full"></div>
-                  <span>Закрыто</span>
-                </div>
-                <div class="calendar-legend-item">
-                  <div class="calendar-legend-dot past"></div>
-                  <span>Прошло</span>
-                </div>
-              </div>
-
               <button class="calendar-close" onclick="toggleCalendar(event)">
                 <i class="fas fa-check"></i> Готово
               </button>
@@ -175,58 +171,6 @@
       </div>
     </section>
 
-    <div
-      class="time-picker-overlay"
-      id="timePickerOverlay"
-      onclick="closeTimePicker(event)"
-    >
-      <div class="time-picker-modal">
-        <div class="time-picker-header">
-          <h3>Выберите время</h3>
-          <button
-            class="time-picker-close"
-            onclick="closeTimePicker(event, true)"
-          >
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-
-        <div class="time-picker-date-info">
-          <i class="fas fa-calendar-day"></i>
-          <span>Дата: <strong id="timePickerDate">—</strong></span>
-        </div>
-
-        <div class="time-picker-duration" id="durationWrapper">
-          <span class="time-picker-duration-label">
-            <i class="fas fa-hourglass-half"></i> Сколько часов:
-          </span>
-          <div class="time-picker-duration-options" id="durationOptions"></div>
-        </div>
-
-        <div class="time-picker-legend">
-          <div class="time-legend-item">
-            <div class="time-legend-dot free"></div>
-            <span>Свободно</span>
-          </div>
-          <div class="time-legend-item">
-            <div class="time-legend-dot busy"></div>
-            <span>Занято</span>
-          </div>
-        </div>
-
-        <div class="time-picker-grid" id="timePickerGrid"></div>
-
-        <button
-          class="time-picker-done"
-          id="timePickerDone"
-          onclick="confirmTimePicker()"
-          disabled
-        >
-          <i class="fas fa-check"></i> Готово
-        </button>
-      </div>
-    </div>
-
     <!-- Уведомление об успехе -->
     <div class="success-overlay" id="successOverlay">
       <div class="success-modal">
@@ -236,8 +180,7 @@
         <h3 class="success-title">Заявка отправлена!</h3>
         <p class="success-text">
           Мы получили вашу заявку.<br />
-          Ожидайте подтверждения от администратора — мы свяжемся с вами в
-          ближайшее время.
+          Ожидайте подтверждения от администратора.
         </p>
         <button class="success-btn" onclick="closeSuccess()">Понятно</button>
       </div>
@@ -251,10 +194,7 @@
         </div>
         <h3 class="error-title">Ошибка</h3>
         <p class="error-text" id="errorText"></p>
-
         <button class="error-btn" onclick="closeError()">Понятно</button>
-
-        <!-- ⭐ Кнопки быстрой связи -->
         <div class="error-contacts">
           <p class="error-contacts-label">Свяжитесь с нами напрямую:</p>
           <div class="error-contacts-buttons">

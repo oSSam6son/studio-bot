@@ -1,3 +1,4 @@
+// ===== ДАННЫЕ =====
 const services = [
   {
     id: "recording",
@@ -280,7 +281,6 @@ function selectDate(date) {
   if (dateField) dateField.classList.remove("error");
   dateInput.closest(".form-group")?.classList.remove("error");
 
-  // Сбрасываем время при смене даты и обновляем сетку
   selectedTime = "";
   document.getElementById("timeSelect").value = "";
   updateTimeGrid();
@@ -288,9 +288,11 @@ function selectDate(date) {
   renderCalendar();
 
   const modal = document.getElementById("calendarModal");
-  if (modal) {
+  if (modal && modal.classList.contains("active")) {
     modal.classList.remove("active");
+    document.body.style.overflow = "";
   }
+
   if (telegramApp) telegramApp.hapticFeedback("light");
 }
 
@@ -303,10 +305,19 @@ function changeMonth(direction) {
 }
 
 function openCalendar() {
+  const wrapper = document.getElementById("bookingWrapper");
+  if (
+    wrapper &&
+    wrapper.classList.contains("has-calendar") &&
+    window.innerWidth > 768
+  ) {
+    return;
+  }
   const modal = document.getElementById("calendarModal");
   if (modal) {
     modal.classList.add("active");
     renderCalendar();
+    document.body.style.overflow = "hidden";
   }
   if (telegramApp) telegramApp.hapticFeedback("light");
 }
@@ -317,11 +328,15 @@ function toggleCalendar(event) {
   if (!modal) return;
 
   modal.classList.toggle("active");
-  if (modal.classList.contains("active")) renderCalendar();
+  if (modal.classList.contains("active")) {
+    renderCalendar();
+    document.body.style.overflow = "hidden";
+  } else {
+    document.body.style.overflow = "";
+  }
 }
 
 document.addEventListener("click", (e) => {
-  if (window.innerWidth > 768) return;
   const modal = document.getElementById("calendarModal");
   if (!modal || !modal.classList.contains("active")) return;
 
@@ -331,9 +346,11 @@ document.addEventListener("click", (e) => {
   const isClickOutside = !modalContent.contains(e.target);
   const isToggleBtn = e.target.closest(".calendar-toggle");
   const isDateInput = e.target.closest(".date-input-wrapper");
+  const isCloseBtn = e.target.closest(".calendar-close");
 
-  if (isClickOutside && !isToggleBtn && !isDateInput) {
+  if (isClickOutside && !isToggleBtn && !isDateInput && !isCloseBtn) {
     modal.classList.remove("active");
+    document.body.style.overflow = "";
   }
 });
 
@@ -354,7 +371,6 @@ function updateTimeGrid() {
     parseInt(document.getElementById("hoursSelect").value) || 1;
   const timeInput = document.getElementById("timeSelect");
 
-  // Если выбранное время стало недоступным из-за смены часов, сбрасываем его
   if (selectedTime) {
     const startHour = parseInt(selectedTime.split(":")[0]);
     if (!checkSlotsAvailability(dateStr, startHour, requestedHours).ok) {
@@ -379,13 +395,10 @@ function updateTimeGrid() {
         selectedTime = time;
         if (timeInput) timeInput.value = time;
         document.getElementById("timeField")?.classList.remove("error");
-
-        // Подсветка выбранной кнопки
         document
           .querySelectorAll("#bookingTimeGrid .time-slot")
           .forEach((b) => b.classList.remove("selected"));
         btn.classList.add("selected");
-
         if (telegramApp) telegramApp.hapticFeedback("light");
       });
     }
@@ -459,15 +472,10 @@ async function sendToTelegram(bookingData) {
       body: JSON.stringify(bookingData),
     });
 
-    if (!response.ok) {
-      console.error("Booking failed:", response.status);
-      return false;
-    }
-
+    if (!response.ok) return false;
     const data = await response.json();
     return data.ok === true;
   } catch (error) {
-    console.error("Booking fetch failed:", error);
     return false;
   }
 }
@@ -512,11 +520,9 @@ async function submitBooking() {
 
   if (!validateField("serviceSelect", serviceId)) isValid = false;
 
-  if (service && service.bookingType !== "none") {
-    const date = document.getElementById("bookingDate").value;
-    if (!validateField("bookingDate", date && date.length === 10))
-      isValid = false;
-  }
+  const date = document.getElementById("bookingDate").value;
+  if (!validateField("bookingDate", date && date.length === 10))
+    isValid = false;
 
   if (service && service.bookingType === "hourly") {
     const time = document.getElementById("timeSelect").value;
@@ -543,7 +549,6 @@ async function submitBooking() {
     return;
   }
 
-  const date = document.getElementById("bookingDate").value || "";
   const time = document.getElementById("timeSelect").value || "";
 
   let hours = "1";
@@ -570,15 +575,9 @@ async function submitBooking() {
   }
 
   let originalPrice;
-
-  if (service.defaultHours) {
-    originalPrice = service.price;
-  } else if (service.bookingType === "none") {
-    originalPrice = service.price;
-  } else {
-    const hoursNum = parseInt(hours) || 1;
-    originalPrice = service.price * hoursNum;
-  }
+  if (service.defaultHours) originalPrice = service.price;
+  else if (service.bookingType === "none") originalPrice = service.price;
+  else originalPrice = service.price * (parseInt(hours) || 1);
 
   const discountActive = isDiscountActive();
   const finalPrice = discountActive
@@ -649,9 +648,7 @@ function clearForm() {
   document.getElementById("timeField").style.display = "none";
 
   const wrapper = document.getElementById("bookingWrapper");
-  if (wrapper) {
-    wrapper.classList.remove("has-calendar", "no-calendar");
-  }
+  if (wrapper) wrapper.classList.remove("has-calendar", "no-calendar");
 
   document.getElementById("dateField")?.classList.remove("error");
   document.getElementById("timeField")?.classList.remove("error");
@@ -689,26 +686,34 @@ function onServiceSelect() {
   hoursField.classList.remove("error");
   timeField.classList.remove("error");
 
-  // ⭐ ДАТА ТЕПЕРЬ ПОКАЗЫВАЕТСЯ ВСЕГДА
-  bookingWrapper.classList.add("has-calendar");
-  bookingWrapper.classList.remove("no-calendar");
-  dateField.style.display = "block";
+  const WITH_SIDEBAR_CALENDAR = ["recording", "audiobooks", "arrangement"];
+  const showSidebar = WITH_SIDEBAR_CALENDAR.includes(serviceId);
 
-  if (service.bookingType === "hourly") {
-    // Если почасовая — показываем часы и время
-    timeField.style.display = "block";
-    if (service.defaultHours) {
-      hoursField.style.display = "none";
-      hoursSelect.value = service.defaultHours;
+  if (showSidebar) {
+    bookingWrapper.classList.add("has-calendar");
+    bookingWrapper.classList.remove("no-calendar");
+    dateField.style.display = "block";
+
+    if (service.bookingType === "hourly") {
+      timeField.style.display = "block";
+      if (service.defaultHours) {
+        hoursField.style.display = "none";
+        hoursSelect.value = service.defaultHours;
+      } else {
+        hoursField.style.display = "block";
+        hoursSelect.value = "1";
+      }
+      updateTimeGrid();
     } else {
-      hoursField.style.display = "block";
-      hoursSelect.value = "1";
+      timeField.style.display = "none";
+      hoursField.style.display = "none";
     }
-    updateTimeGrid();
   } else {
-    // Если фиксированная — скрываем часы и время, но дата остается!
-    hoursField.style.display = "none";
+    bookingWrapper.classList.add("no-calendar");
+    bookingWrapper.classList.remove("has-calendar");
+    dateField.style.display = "block";
     timeField.style.display = "none";
+    hoursField.style.display = "none";
   }
 
   renderCalendar();
@@ -721,7 +726,6 @@ function onServiceSelect() {
 document.addEventListener("DOMContentLoaded", () => {
   renderCalendar();
 
-  // Подтягиваем имя из Telegram
   const nameField = document.getElementById("nameField");
   const userNameInput = document.getElementById("userName");
 
@@ -741,13 +745,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Если в URL передан ID услуги (переход со страницы услуг)
   if (selectedServiceId) {
     document.getElementById("serviceSelect").value = selectedServiceId;
     onServiceSelect();
   }
 
-  // Обработчики сброса ошибок
   [
     "serviceSelect",
     "bookingDate",
@@ -756,7 +758,6 @@ document.addEventListener("DOMContentLoaded", () => {
     "hoursSelect",
   ].forEach(clearErrorOnInput);
 
-  // Обработчик смены количества часов
   const hoursSelect = document.getElementById("hoursSelect");
   if (hoursSelect) {
     hoursSelect.addEventListener("change", () => {
@@ -765,23 +766,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Маска для телефона
   const phoneInput = document.getElementById("userPhone");
   if (phoneInput) {
     phoneInput.addEventListener("input", (e) => {
       const input = e.target;
       const inputType = e.inputType || "";
-
       if (inputType.startsWith("delete")) return;
 
       let digits = input.value.replace(/\D/g, "").slice(0, 15);
-
       if (digits.length === 0) {
         input.value = "";
         input.closest(".form-group")?.classList.remove("error");
         return;
       }
-
       let formatted = "+" + digits[0];
       if (digits.length > 1) formatted += " (" + digits.slice(1, 4);
       if (digits.length >= 4) formatted += ")";
@@ -795,6 +792,5 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Загрузка занятых дат
   loadBookedDatesInBackground();
 });

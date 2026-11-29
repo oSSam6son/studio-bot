@@ -6,7 +6,7 @@ let rentalSelectedTime = "";
 let rentalSelectedHours = 1;
 let currentDate = new Date();
 let selectedDate = null;
-let isHourlyPayment = false; // ⭐ флаг для оплаты без часов
+let isHourlyPayment = false;
 
 function getUserId() {
   try {
@@ -168,21 +168,17 @@ function updateHoursOptions() {
 
 function updateSummary() {
   const hoursEl = document.getElementById("rentalSummaryHours");
-  const deductEl = document.getElementById("rentalSummaryDeduct");
-  const afterEl = document.getElementById("rentalSummaryAfter");
-  const afterRow = afterEl?.parentElement;
+  const priceEl = document.getElementById("rentalSummaryPrice");
+  const rowPrice = document.getElementById("rowRentalPrice");
 
   if (hoursEl) hoursEl.textContent = `${rentalSelectedHours} ч`;
 
   if (isHourlyPayment) {
-    if (deductEl)
-      deductEl.textContent = `${(rentalSelectedHours * 1000).toLocaleString("ru-RU")} ₽`;
-    if (afterRow) afterRow.style.display = "none";
+    if (rowPrice) rowPrice.style.display = "flex";
+    if (priceEl)
+      priceEl.textContent = `${(rentalSelectedHours * 1000).toLocaleString("ru-RU")} ₽`;
   } else {
-    if (deductEl) deductEl.textContent = `−${rentalSelectedHours} ч`;
-    if (afterEl)
-      afterEl.textContent = `${Math.max(0, rentalBalance - rentalSelectedHours)} ч`;
-    if (afterRow) afterRow.style.display = "flex";
+    if (rowPrice) rowPrice.style.display = "none";
   }
 }
 
@@ -345,8 +341,9 @@ function selectDate(date) {
   renderTimeGrid();
 
   const modal = document.getElementById("calendarModal");
-  if (modal) {
+  if (modal && modal.classList.contains("active")) {
     modal.classList.remove("active");
+    document.body.style.overflow = "";
   }
   haptic("light");
 }
@@ -364,6 +361,7 @@ function openCalendar() {
   if (modal) {
     modal.classList.add("active");
     renderCalendar();
+    document.body.style.overflow = "hidden";
   }
   haptic("light");
 }
@@ -376,8 +374,30 @@ function toggleCalendar(event) {
   modal.classList.toggle("active");
   if (modal.classList.contains("active")) {
     renderCalendar();
+    document.body.style.overflow = "hidden";
+  } else {
+    document.body.style.overflow = "";
   }
 }
+
+// Закрытие по клику вне окна
+document.addEventListener("click", (e) => {
+  const modal = document.getElementById("calendarModal");
+  if (!modal || !modal.classList.contains("active")) return;
+
+  const modalContent = modal.querySelector(".calendar-modal-content");
+  if (!modalContent) return;
+
+  const isClickOutside = !modalContent.contains(e.target);
+  const isToggleBtn = e.target.closest(".calendar-toggle");
+  const isDateInput = e.target.closest(".date-input-wrapper");
+  const isCloseBtn = e.target.closest(".calendar-close");
+
+  if (isClickOutside && !isToggleBtn && !isDateInput && !isCloseBtn) {
+    modal.classList.remove("active");
+    document.body.style.overflow = "";
+  }
+});
 
 // ===== ОТПРАВКА =====
 async function submitRental() {
@@ -456,7 +476,7 @@ async function submitRental() {
       showSuccess(
         isHourlyPayment
           ? `${date} в ${time} · ${hours} ч\nК оплате: ${(hours * 1000).toLocaleString("ru-RU")} ₽`
-          : `${date} в ${time} · ${hours} ч\nОстаток: ${rentalBalance} ч`,
+          : `${date} в ${time} · ${hours} ч`,
       );
       haptic("success");
 
