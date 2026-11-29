@@ -3360,6 +3360,7 @@ section {
   }
 }
 
+/* ===== Десктоп ===== */
 @media (min-width: 769px) {
   .booking-wrapper {
     grid-template-columns: 1fr 1fr;
@@ -3367,37 +3368,39 @@ section {
     align-items: start;
   }
 
-  /* ⭐ Для остальных услуг: форма растянута на 70% */
   .booking-wrapper.no-calendar {
     grid-template-columns: 1fr;
-    max-width: 70%;
-    margin: 0 auto;
+    max-width: 600px;
   }
 
-  /* ⭐ Календарь для остальных услуг открывается модалкой */
   .booking-wrapper.no-calendar .calendar-modal {
-    display: flex;
-    position: fixed;
-    inset: 0;
-    background: rgba(8, 8, 10, 0.85);
-    backdrop-filter: blur(8px);
-    z-index: 2000;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-
-  /* Скрываем, пока не активно */
-  .booking-wrapper.no-calendar .calendar-modal:not(.active) {
     display: none;
   }
 
-  .booking-wrapper.no-calendar .calendar-modal-content {
-    max-width: 450px;
-    border-radius: var(--radius-lg);
-    animation: modalPop 0.3s ease;
+  .calendar-modal {
+    display: block;
+    position: static;
+    background: transparent;
+    z-index: auto;
+  }
+
+  .calendar-modal-content {
+    border-radius: 15px;
+    border: 1px solid var(--medium-gray);
+    animation: none;
+    padding: 25px;
+    max-width: none;
+  }
+
+  .calendar-close {
+    display: none;
+  }
+
+  .calendar-toggle {
+    display: none;
   }
 }
+
 /* ===== Мобильная адаптация ===== */
 @media (max-width: 768px) {
   .bg-layer::before {
@@ -4941,12 +4944,29 @@ body:has(.vpn-banner.visible) {
   }
 }
 
-.calendar-hint {
-  text-align: center;
-  font-size: 12px;
+/* ⭐ Крестик для закрытия календаря */
+.calendar-close-x {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
   color: var(--text-muted);
-  margin-top: -10px;
-  margin-bottom: 15px;
-  letter-spacing: 0.5px;
-  opacity: 0.8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 14px;
+  z-index: 10;
+}
+
+.calendar-close-x:hover {
+  background: var(--accent-pink);
+  border-color: var(--accent-pink);
+  color: #fff;
+  transform: rotate(90deg);
 }

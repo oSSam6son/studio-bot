@@ -174,8 +174,10 @@
           <!-- Модалка календаря (остается) -->
           <div class="calendar-modal" id="calendarModal">
             <div class="calendar-modal-content">
+              <button class="calendar-close-x" onclick="toggleCalendar(event)">
+                <i class="fas fa-times"></i>
+              </button>
               <div class="calendar-header">
-                <p class="calendar-hint">Нажмите вне окна, чтобы закрыть</p>
                 <button class="calendar-nav" onclick="changeMonth(-1)">
                   <i class="fas fa-chevron-left"></i>
                 </button>

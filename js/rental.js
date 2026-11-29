@@ -605,22 +605,3 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error("rental.js: критическая ошибка", e);
   }
 });
-
-// Закрытие календаря по клику вне модалки
-document.addEventListener("click", (e) => {
-  const modal = document.getElementById("calendarModal");
-  if (!modal || !modal.classList.contains("active")) return;
-
-  const modalContent = modal.querySelector(".calendar-modal-content");
-  if (!modalContent) return;
-
-  // Если кликнули по фону (не внутри контента) и не по кнопке открытия
-  const isClickOutside = !modalContent.contains(e.target);
-  const isToggleBtn = e.target.closest(".calendar-toggle");
-  const isDateInput = e.target.closest(".date-input-wrapper");
-  const isCloseBtn = e.target.closest(".calendar-close"); // кнопка "Готово"
-
-  if (isClickOutside && !isToggleBtn && !isDateInput && !isCloseBtn) {
-    toggleCalendar(event);
-  }
-});
